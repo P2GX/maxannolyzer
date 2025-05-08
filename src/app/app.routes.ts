@@ -8,10 +8,11 @@ import { TableComponent } from "./table/table.component";
 import { HelpComponent } from "./help/help.component";
 import { PyphetoolsComponent } from "./pyphetools/pyphetools.component";
 */
+// Ensure the file exists at the specified path or update the path if necessary
 import { SettingsComponent } from "./settings/settings.component";
 export const routes: Routes = [
     { path: '', component: HomeComponent}, // default route
- { path: 'settings', component: SettingsComponent},
+    { path: 'settings', component: SettingsComponent},
      /*  { path: 'textmining', component: TextminingComponent },
     { path: 'table', component: TableComponent },
     { path: 'pyphetools', component: PyphetoolsComponent},
