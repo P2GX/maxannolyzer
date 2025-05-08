@@ -1,12 +1,12 @@
-# hpocurator
-HPO Curation with Phenopackets
+# MaxAnnolyzer
+Curating MAxO HPO Diagnostic Annotations.
 
 ## Run the GUI application in development mode
 ```bash 
 npm run tauri dev
 ```
 
-Also see the [documention](https://p2gx.github.io/hpocurator/).
+Also see the [documention](https://p2gx.github.io/maxannolyzer/).
 
 
 

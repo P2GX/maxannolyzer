@@ -5,11 +5,11 @@
       <span class="text-xs text-gray-500"> {{ hpoMessage }} </span>
     </div>
     <div class="flex items-center space-x-2">
-      <button class="px-2 py-1 bg-blue-500 text-white rounded text-sm">Action 2</button>
-      <span class="text-xs text-gray-500">Status: Loading</span>
+      <button (click)="loadMaxo()" class="px-2 py-1 bg-blue-500 text-white rounded text-sm">Load MAxO</button>
+      <span class="text-xs text-gray-500">{{ maxoMessage }}</span>
     </div>
-    <div class="flex items-center space-x-2">
-      <button class="px-2 py-1 bg-blue-500 text-white rounded text-sm">Action 3</button>
-      <span class="text-xs text-gray-500">Status: Done</span>
+    <div (click)="loadMaxoDiagnosticAnnots" class="flex items-center space-x-2">
+      <button class="px-2 py-1 bg-blue-500 text-white rounded text-sm">Load Annots</button>
+      <span class="text-xs text-gray-500">{{ annotsLoaded }}</span>
     </div>
   </div>
