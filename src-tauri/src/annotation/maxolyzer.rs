@@ -1,6 +1,6 @@
 use std::{any::Any, sync::Arc};
 
-use ontolius::{ontology::{csr::FullCsrOntology, HierarchyQueries, OntologyTerms}, term::MinimalTerm, Identified, TermId};
+use ontolius::{common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{csr::FullCsrOntology, HierarchyQueries, HierarchyWalks, OntologyTerms}, term::MinimalTerm, Identified, TermId};
 
 use super::maxo_annotation_container::MaxoAnnotationContainer;
 
@@ -40,21 +40,18 @@ impl Maxolyzer {
     }
 
     fn initialize_hpo_autocomplete(&mut self) {
-        let phenotypic_abnormality: TermId = "HP:0000118".parse().unwrap();
-        let mut i = 0;
+        // let phenotypic_abnormality: TermId = "HP:0000118".parse().unwrap();
         match &self.hpo {
             Some(hpo) => {
+               
                 self.hpo_auto_complete.clear();
-                for tid in hpo.iter_term_ids() {
+                for tid in  hpo.iter_descendant_ids(&PHENOTYPIC_ABNORMALITY) {
                     match hpo.term_by_id(tid) {
                         Some(term) => {
-                            if hpo.is_descendant_of(tid, &phenotypic_abnormality) {
-                                let label = term.name();
-                                let ac_string = format!("{tid} - {label}");
-                                println!("{} {}\n", i, &ac_string);
-                                i += 1;
-                              //  self.hpo_auto_complete.push(ac_string);
-                            }
+                            let label = term.name();
+                            let ac_string = format!("{tid} - {label}");
+                            self.hpo_auto_complete.push(ac_string);
+                            
                         },
                         None => { eprintln!("Could not retrieve term for {}", tid); }
                     }
