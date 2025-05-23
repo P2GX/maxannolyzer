@@ -13,7 +13,7 @@ pub struct Maxolyzer {
     maxo: Option<Arc<FullCsrOntology>>,
     annotation_container: Option<MaxoAnnotationContainer>,
     hpo_auto_complete: Vec<String>,
-    max_auto_complete: Vec<String>,
+    maxo_auto_complete: Vec<String>,
     annotation_auto_complete: Vec<String>
 }
 
@@ -33,6 +33,7 @@ impl Maxolyzer {
 
     pub fn set_maxo(&mut self, maxo: Arc<FullCsrOntology>) {
         self.maxo = Some(maxo);
+        self.initialize_maxo_autocomplete();
         println!("SET MAxO");
     }
 
@@ -64,8 +65,33 @@ impl Maxolyzer {
         }
     }
 
+    fn initialize_maxo_autocomplete(&mut self) {
+        let diagnostic_procedure: TermId = "MAXO:0000003".parse().unwrap();
+        match &self.maxo {
+            Some(maxo) => {
+                self.maxo_auto_complete.clear();
+                for tid in  maxo.iter_descendant_ids(&diagnostic_procedure) {
+                    match maxo.term_by_id(tid) {
+                        Some(term) => {
+                            let label = term.name();
+                            let ac_string = format!("{tid} - {label}");
+                            self.maxo_auto_complete.push(ac_string);
+                            
+                        },
+                        None => { eprintln!("Could not retrieve term for {}", tid); }
+                    }
+                }
+                println!("Initialized MAxO autocomplete with {} terms from diagnostic procedure", self.maxo_auto_complete.len());
+            },
+            None => { eprintln!("Could not init MAxO - should never happen")},
+        }
+    }
+
     pub fn get_hpo_autocomplete(&self) -> &Vec<String> {
         &self.hpo_auto_complete
+    }
+    pub fn get_maxo_autocomplete(&self) -> &Vec<String> {
+        &self.maxo_auto_complete
     }
 
     pub fn hpo_version(&self) -> String {

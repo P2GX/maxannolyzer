@@ -41,5 +41,22 @@ export class HpoAutocompleteComponent implements OnInit {
     ).subscribe((suggestions) => {
       this.options = suggestions;
     });
+
+    // 2. Detect valid HPO term selection and send it to backend
+    // 
+    this.control.valueChanges.subscribe(value => {
+      if (typeof value === 'string' && this.options.includes(value)) {
+        const match = value.match(/^(HP:\d{7})/);
+        if (match) {
+          const hpoId = match[1];
+          invoke('set_selected_hpo_term', { hpoTerm: hpoId })
+            .then(() => console.log('Selected HPO term sent:', hpoId))
+            .catch(console.error);
+        }
+        invoke('set_selected_hpo_term', { hpoTerm: value })
+          .then(() => console.log('Selected HPO term sent:', value))
+          .catch(console.error);
+      }
+    });
   }
 }

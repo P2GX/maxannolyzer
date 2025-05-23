@@ -5,12 +5,13 @@ import { HpoAutocompleteComponent } from '../hpoautocomplete/hpoautocomplete.com
 
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
+import { MaxoAutocompleteComponent } from "../maxoautocomplete/maxoautocomplete.component";
 
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [HpoAutocompleteComponent, HpoloaderComponent, PhetoolsloaderComponent],
+  imports: [HpoAutocompleteComponent, HpoloaderComponent, PhetoolsloaderComponent, MaxoAutocompleteComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })

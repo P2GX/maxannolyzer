@@ -1,0 +1,15 @@
+<mat-card class="p-4">
+  <mat-card-title>MAxO Term Search</mat-card-title>
+  <mat-form-field class="w-full" appearance="outline">
+    <input type="text"
+           placeholder="Search MAxO term"
+           matInput
+           [formControl]="control"
+           [matAutocomplete]="auto">
+    <mat-autocomplete #auto="matAutocomplete">
+      <mat-option *ngFor="let option of options" [value]="option">
+        {{ option }}
+      </mat-option>
+    </mat-autocomplete>
+  </mat-form-field>
+</mat-card>
