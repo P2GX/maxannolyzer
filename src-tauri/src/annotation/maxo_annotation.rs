@@ -10,11 +10,13 @@
 //! MAxO term that corresponds to the given HPO term
 
 use ontolius::term::{simple::SimpleMinimalTerm, Term};
+use serde::Serialize;
+
 
 
 pub struct MaxoAnnotation {
-    hpoTerm: SimpleMinimalTerm,
-    maxoTerm: SimpleMinimalTerm,
+    hpo_term: SimpleMinimalTerm,
+    maxo_term: SimpleMinimalTerm,
     relation: String, // todo -- make enum
     creator_id: String // todo, consider class to wrap ORCID
 }

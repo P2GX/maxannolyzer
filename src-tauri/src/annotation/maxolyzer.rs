@@ -1,6 +1,7 @@
 use std::{any::Any, sync::Arc};
 
 use ontolius::{common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{csr::FullCsrOntology, HierarchyQueries, HierarchyWalks, OntologyTerms}, term::MinimalTerm, Identified, TermId};
+use serde::Serialize;
 
 use super::maxo_annotation_container::MaxoAnnotationContainer;
 
@@ -10,7 +11,7 @@ use super::maxo_annotation_container::MaxoAnnotationContainer;
 pub struct Maxolyzer {
     hpo: Option<Arc<FullCsrOntology>>,
     maxo: Option<Arc<FullCsrOntology>>,
-    annotationContainer: Option<MaxoAnnotationContainer>,
+    annotation_container: Option<MaxoAnnotationContainer>,
     hpo_auto_complete: Vec<String>,
     max_auto_complete: Vec<String>,
     annotation_auto_complete: Vec<String>

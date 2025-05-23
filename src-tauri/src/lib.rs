@@ -8,55 +8,22 @@ use annotation::maxolyzer::{emit_settings_data_internal, Maxolyzer};
 use ontolius::ontology::csr::FullCsrOntology;
 use ontolius::io::OntologyLoaderBuilder;
 use ontology::ontology_loader;
-use tauri::{menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder}, Emitter, Manager, Runtime, State};
+use tauri::{menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder}, Emitter, Manager, Runtime};
+use tauri::State;
 use tauri_plugin_fs::{init, FilePath};
 use tauri_plugin_dialog::DialogExt;
 use tauri::AppHandle;
 
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
+
+
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let maxolyzer = Arc::new(Mutex::new(Maxolyzer::new()));
-   
-
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .manage(maxolyzer.clone())
-        .setup(move |app|{
-            let settings_menu_item = MenuItemBuilder::new("Show settings")
-                .id("settings")
-                .build(app)
-                .unwrap();
-            let file_sub_menu = SubmenuBuilder::new(app, "File")
-                .items(&[&settings_menu_item])
-                .build()
-                .unwrap();
-            let menu = MenuBuilder::new(app)
-                .items(&[&file_sub_menu])
-                .build()
-                .unwrap();
-
-            let maxolyzer_for_menu = maxolyzer.clone();
-
-            app.on_menu_event(move |app, event| {
-                if event.id == settings_menu_item.id() {
-                    let maxolyzer = maxolyzer_for_menu.lock().unwrap();
-                    let _ = emit_settings_data_internal(app, &maxolyzer_for_menu);
-                }
-            });
-            app.set_menu(menu).unwrap();
-
-
-            Ok(())
-        })
-        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(init())
+        .plugin(init()) // your custom plugin?
+        .manage(Arc::new(Mutex::new(Maxolyzer::new())))
         .invoke_handler(tauri::generate_handler![
             load_hpo,
             load_maxo,
@@ -72,27 +39,29 @@ pub fn run() {
 #[tauri::command]
 async fn load_hpo(
     app: AppHandle,
-    state: State<'_, Arc<Mutex<Maxolyzer>>>
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
 ) -> Result<(), String> {
-    let maxolyzer_arc = Arc::clone(&state);
+    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
     std::thread::spawn(move || {
         match app.dialog().file().blocking_pick_file() {
             Some(file) => {
-                app.emit("loadedHPO", "loading").unwrap();  
+                let _ = app.emit("loadedHPO", "loading");
                 match ontology_loader::load_ontology(file) {
                     Ok(ontology) => {
                         let hpo_arc = Arc::new(ontology);
-                        let mut maxolyzer = maxolyzer_arc.lock().unwrap();
-                        maxolyzer.set_hpo(hpo_arc);
-                        app.emit("loadedHPO", "success").unwrap();  
+                        let mut guard = maxolyzer_arc.lock().unwrap(); // Lock INSIDE the thread
+                        guard.set_hpo(hpo_arc);
+                        let _ = app.emit("loadedHPO", "success");
                     },
-                    Err(_) => { app.emit("loadedHPO", "failure").unwrap(); },
+                    Err(_) => {
+                        let _ = app.emit("loadedHPO", "failure");
+                    }
                 }
             },
             None => {
-                app.emit("loadedHPO", "failure").unwrap();
+                let _ = app.emit("loadedHPO", "failure");
             }
-        };
+        }
     });
 
     Ok(())
@@ -103,9 +72,9 @@ async fn load_hpo(
 #[tauri::command]
 async fn load_maxo(
     app: AppHandle,
-    state: State<'_, Arc<Mutex<Maxolyzer>>>
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
 ) -> Result<(), String> {
-    let maxolyzer_arc = Arc::clone(&state);
+    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
     std::thread::spawn(move || {
         match app.dialog().file().blocking_pick_file() {
             Some(file) => {
@@ -113,8 +82,8 @@ async fn load_maxo(
                 match ontology_loader::load_ontology(file) {
                     Ok(ontology) => {
                         let maxo_arc = Arc::new(ontology);
-                        let mut maxolyzer = maxolyzer_arc.lock().unwrap();
-                        maxolyzer.set_maxo(maxo_arc);
+                        let mut guard = maxolyzer_arc.lock().unwrap(); // Lock INSIDE the thread
+                        guard.set_maxo(maxo_arc);
                         app.emit("loadedMAxO", "success").unwrap();  
                     },
                     Err(_) => { app.emit("loadedMAxO", "failure").unwrap(); },
@@ -134,15 +103,14 @@ async fn load_maxo(
 #[tauri::command]
 async fn load_annots(
     app: AppHandle,
-    state: State<'_, Arc<Mutex<Maxolyzer>>>
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
 ) -> Result<(), String> {
-    let maxolyzer_arc = Arc::clone(&state);
+    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
     std::thread::spawn(move || {
         match app.dialog().file().blocking_pick_file() {
             Some(file) => {
                 app.emit("loadedAnnots", "loading").unwrap();  
                
-                let mut maxolyzer = maxolyzer_arc.lock().unwrap();
                 //maxolyzer.set_hpo(hpo_arc);
                 app.emit("loadedAnnots", "success").unwrap();  
             },
@@ -159,9 +127,11 @@ async fn load_annots(
 
 
 #[tauri::command]
-async fn save_annotations(app: AppHandle, state: State<'_, Mutex<Maxolyzer>>) -> Result<(), String> {
-    let maxolyzer = state.lock().unwrap();
-    /// Retrieve from maxoloz
+async fn save_annotations(
+    app: AppHandle,  
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
+) -> Result<(), String> {
+     let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
     let contents = "fake".to_string();
     std::thread::spawn(move || {
         let result = app.dialog().file().blocking_save_file();
@@ -209,14 +179,19 @@ async fn open_settings_window<R: Runtime>(app: tauri::AppHandle<R>) -> Result<()
 /// The JavaScript ensures that query is at least 3 letters
 #[tauri::command]
 fn get_hpo_autocomplete_terms(
-    state: State<'_, Mutex<Maxolyzer>>,
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
     query: String) -> Vec<String> {
-        let maxolyzer = state.lock().unwrap();
-        let terms = maxolyzer.get_hpo_autocomplete();
+        let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+        let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        let terms = maxolyzer_guard.get_hpo_autocomplete();
+        println!("query: {}", query);
+        terms
+            .into_iter()
+            .filter(|t| t.to_lowercase().contains(&query.to_lowercase()))
+            .cloned()
+            .collect()
+}
 
-    terms
-        .into_iter()
-        .filter(|t| t.to_lowercase().contains(&query.to_lowercase()))
-        .cloned()
-        .collect()
+fn emit_status<R: Runtime>(app: &AppHandle<R>, topic: &str, status: &str) {
+    let _ = app.emit(topic, status);
 }

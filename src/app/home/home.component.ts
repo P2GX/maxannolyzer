@@ -1,6 +1,7 @@
 import { Component, OnInit, NgZone } from '@angular/core';
 import { HpoloaderComponent } from '../components/hpoloader/hpoloader.component';
 import { PhetoolsloaderComponent } from "../components/phetoolsloader/phetoolsloader.component";
+import { HpoAutocompleteComponent } from '../hpoautocomplete/hpoautocomplete.component';
 
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
@@ -9,7 +10,7 @@ import { invoke } from '@tauri-apps/api/core';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [HpoloaderComponent, PhetoolsloaderComponent],
+  imports: [HpoAutocompleteComponent, HpoloaderComponent, PhetoolsloaderComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })
