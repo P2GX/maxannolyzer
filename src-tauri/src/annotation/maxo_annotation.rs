@@ -9,14 +9,72 @@
 //! Note that in this file, annotating to "medical action" (the root) means that there currently is no
 //! MAxO term that corresponds to the given HPO term
 
-use ontolius::term::{simple::SimpleMinimalTerm, Term};
-use serde::Serialize;
 
 
+use std::str::FromStr;
+use ontolius::TermId;
+
+use super::maxo_relation::MaxoRelation;
+
+
+/// This structure represents one "diagnostic" annotation
+/// i.e., one line from
+/// maxo_diagnostic_annotations.tsv
+/// at https://github.com/monarch-initiative/maxo-annotations/
+/// structure
+/// #description: MAxO/HPO curation file: diagnostic observability of HPO terms
+/// #version: 2023-06-11
+/// hpo_id	hpo_label	predicate_id	maxo_id	maxo_label	creator_id
+/// HP:0020075	Leucine crystalluria	is_observable_through	MAXO:0000143	urine cytology examination	ORCID:0000-0002-0736-9199
 
 pub struct MaxoAnnotation {
-    hpo_term: SimpleMinimalTerm,
-    maxo_term: SimpleMinimalTerm,
-    relation: String, // todo -- make enum
+    hpo_id: String,
+    hpo_label: String,
+    relation: MaxoRelation, 
+    maxo_id: String,
+    maxo_label: String,
     creator_id: String // todo, consider class to wrap ORCID
+}
+
+
+impl MaxoAnnotation {
+
+     fn new(tokens: Vec<&str>) -> Result<Self, String> {
+        let s = Self {
+            hpo_id: tokens[0].to_string(),
+            hpo_label: tokens[1].to_string(),
+            relation: MaxoRelation::from_string(tokens[2])?,
+            maxo_id: tokens[3].to_string(),
+            maxo_label: tokens[4].to_string(),
+            creator_id: tokens[5].to_string(),
+        };
+        Ok(s)
+    }
+
+    pub fn from_row(row: &String) -> Result<Self, String> {
+         let tokens: Vec<&str> = row.split('\t').collect();
+         println!("from row {} {:?}", tokens.len(), tokens);
+         if tokens.len() != 6 {
+            return Err(format!("Malformed line with {} fields: {}", tokens.len(), row));
+         } else {
+            return MaxoAnnotation::new(tokens);
+         }
+    }
+
+    pub fn to_row(&self) -> Vec<String> {
+        let mut items: Vec<String> = Vec::new();
+        items.push(self.hpo_id.clone());
+        items.push(self.hpo_label.clone());
+        items.push(self.relation.to_string());
+        items.push(self.maxo_id.clone());
+        items.push(self.maxo_label.clone());
+        items.push(self.creator_id.clone());
+        items
+    }
+
+    pub fn get_hpo_term_id(&self) -> TermId {
+        let tid = TermId::from_str(&self.hpo_id).unwrap();
+        tid
+    }
+    
 }

@@ -3,14 +3,13 @@ pub mod annotation;
 pub mod dto;
 pub mod ontology;
 
-use std::{os::macos::raw::stat, result, sync::{Arc, Mutex}};
-use annotation::maxolyzer::{emit_settings_data_internal, Maxolyzer};
-use ontolius::ontology::csr::FullCsrOntology;
-use ontolius::io::OntologyLoaderBuilder;
+use std::{collections::HashMap, hash::Hash, sync::{Arc, Mutex}};
+use annotation::maxolyzer::{Maxolyzer};
+
 use ontology::ontology_loader;
-use tauri::{menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder}, Emitter, Manager, Runtime};
+use tauri::{Emitter, Manager, Runtime};
 use tauri::State;
-use tauri_plugin_fs::{init, FilePath};
+use tauri_plugin_fs::{init};
 use tauri_plugin_dialog::DialogExt;
 use tauri::AppHandle;
 
@@ -30,6 +29,7 @@ pub fn run() {
             load_annots,
             get_hpo_autocomplete_terms,
             get_maxo_autocomplete_terms,
+            update_descriptive_stats
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -106,14 +106,19 @@ async fn load_annots(
     app: AppHandle,
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
 ) -> Result<(), String> {
-    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); 
+    println!("lib.rs: load_annots");
     std::thread::spawn(move || {
         match app.dialog().file().blocking_pick_file() {
             Some(file) => {
-                app.emit("loadedAnnots", "loading").unwrap();  
-               
-                //maxolyzer.set_hpo(hpo_arc);
-                app.emit("loadedAnnots", "success").unwrap();  
+                let mut maxolyzer = maxolyzer_arc.lock().unwrap(); 
+                let result = maxolyzer.load_annots(file).map_err(|e| e.to_string());
+                if result.is_err() {
+                    app.emit("loadedAnnots", "failure").unwrap();
+                }
+                let n_annots = maxolyzer.n_annotations();
+                let message = format!("Loaded {n_annots} HPO/MAxO annotations");
+                app.emit("loadedAnnots", message).unwrap();  
             },
             None => {
                 app.emit("loadedAnnots", "failure").unwrap();
@@ -132,7 +137,8 @@ async fn save_annotations(
     app: AppHandle,  
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
 ) -> Result<(), String> {
-     let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+    let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
     let contents = "fake".to_string();
     std::thread::spawn(move || {
         let result = app.dialog().file().blocking_save_file();
@@ -210,6 +216,14 @@ fn get_maxo_autocomplete_terms(
             .collect()
 }
 
-fn emit_status<R: Runtime>(app: &AppHandle<R>, topic: &str, status: &str) {
-    let _ = app.emit(topic, status);
+
+
+#[tauri::command]
+fn update_descriptive_stats<R: Runtime>(
+    app: tauri::AppHandle<R>,  
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>)  {
+        let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+        let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        let descriptive_map: Vec<Vec<String>> = maxolyzer_guard.annotation_stats();
+        let _ = app.emit("updateTable", descriptive_map);
 }

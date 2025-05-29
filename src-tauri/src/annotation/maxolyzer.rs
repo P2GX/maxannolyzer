@@ -1,7 +1,7 @@
-use std::{any::Any, sync::Arc};
+use std::{collections::HashMap, sync::Arc};
 
-use ontolius::{common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{csr::FullCsrOntology, HierarchyQueries, HierarchyWalks, OntologyTerms}, term::MinimalTerm, Identified, TermId};
-use serde::Serialize;
+use ontolius::{common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{csr::FullCsrOntology, HierarchyWalks, OntologyTerms}, term::MinimalTerm, TermId};
+use tauri_plugin_fs::FilePath;
 
 use super::maxo_annotation_container::MaxoAnnotationContainer;
 
@@ -37,9 +37,14 @@ impl Maxolyzer {
         println!("SET MAxO");
     }
 
-    pub fn set_annotations(&mut self, annots: &Vec<String>) {
-
+    pub fn load_annots(&mut self, file: FilePath ) -> Result<(), String> {
+        let path = file.as_path().ok_or("No file selected")?;
+        let maxo_annot_cont = MaxoAnnotationContainer::init_from_path(path)?;
+        self.annotation_container = Some(maxo_annot_cont);
+        Ok(())
     }
+
+
 
     fn initialize_hpo_autocomplete(&mut self) {
         // let phenotypic_abnormality: TermId = "HP:0000118".parse().unwrap();
@@ -105,6 +110,35 @@ impl Maxolyzer {
         }
     }
 
+    pub fn n_annotated_hpo_terms(&self) -> usize {
+        match &self.annotation_container {
+            Some(container) => container.annotated_hpo_count(),
+            None => 0 as usize
+        }
+    }
+
+    pub fn n_maxo_annotations(&self) -> usize {
+        match &self.annotation_container {
+            Some(container) => container.annotation_count(),
+            None => 0 as usize
+        }
+    }
+
+    /// return a matrix of strings for display in the table on the front end
+    pub fn annotation_stats(&self) -> Vec<Vec<String>> {
+        let mut rows: Vec<Vec<String>> = Vec::new();
+        let n_hpo = self.hpo_n_terms();
+        rows.push(vec!["HPO terms".to_string(), format!("{n_hpo}")]);
+        let n_maxo_annots = self.n_maxo_annotations();
+        rows.push(vec!["Diagnostic MAxO/HPO annotations".to_string(), format!("{n_maxo_annots}")]);
+        let n_hpo_ann = self.n_annotated_hpo_terms();
+        rows.push(vec!["Annotated HPOs".to_string(), format!("{n_hpo_ann}")]);
+        let n_maxo = self.maxo_n_terms();
+        rows.push(vec!["MAxO terms".to_string(), format!("{n_maxo}")]);
+        rows
+    }
+
+
     pub fn maxo_version(&self) -> String {
         "waiting for ontolius update".to_string()
     }
@@ -121,7 +155,21 @@ impl Maxolyzer {
     }
 
     pub fn n_annotations(&self) -> usize {
-        42
+        match &self.annotation_container {
+            Some(container) => {
+                container.annotation_count()
+            },
+            None => 0,
+        }
+    }
+
+    pub fn n_annotated_hpo(&self) -> usize {
+        match &self.annotation_container {
+            Some(container) => {
+                container.annotated_hpo_count()
+            },
+            None => 0,
+        }
     }
     
 }

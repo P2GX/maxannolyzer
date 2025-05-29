@@ -42,4 +42,8 @@ export class ConfigService {
   async checkReadiness(): Promise<boolean > {
     return await invoke<boolean>("check_if_phetools_is_ready");
   }
+
+  async updateAnnotationStats(): Promise<Record<string, string>> {
+    return await invoke<Record<string, string>>('update_descriptive_stats');
+  }
 }

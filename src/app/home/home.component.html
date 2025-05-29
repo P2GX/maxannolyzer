@@ -1,17 +1,59 @@
-<h1>MaxAnnalytor</h1>
-<div class="space-y-1">
-    <div class="flex items-center space-x-2">
-      <button (click)="loadHpo()" class="px-2 py-1 bg-blue-500 text-white rounded text-sm">Load HPO</button>
-      <span class="text-xs text-gray-500"> {{ hpoMessage }} </span>
-    </div>
-    <div class="flex items-center space-x-2">
-      <button (click)="loadMaxo()" class="px-2 py-1 bg-blue-500 text-white rounded text-sm">Load MAxO</button>
-      <span class="text-xs text-gray-500">{{ maxoMessage }}</span>
-    </div>
-    <div (click)="loadMaxoDiagnosticAnnots" class="flex items-center space-x-2">
-      <button class="px-2 py-1 bg-blue-500 text-white rounded text-sm">Load Annots</button>
-      <span class="text-xs text-gray-500">{{ annotsLoaded }}</span>
+<h1 class="text-2xl font-semibold p-4">MaxAnnalytor</h1>
+
+<div class="flex h-[250px]">
+  <!-- Left Panel: Buttons -->
+  <div class="w-64 p-4 space-y-4 border-r border-gray-200 overflow-auto max-h-full">
+    <div class="space-y-2">
+      <div class="flex items-center space-x-2">
+        <button
+          (click)="loadHpo()"
+          class="w-32 px-2 py-1 bg-blue-500 text-white rounded text-sm"
+        >
+          Load HPO
+        </button>
+        <span class="text-xs text-gray-500">{{ hpoMessage }}</span>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <button
+          (click)="loadMaxo()"
+          class="w-32 px-2 py-1 bg-blue-500 text-white rounded text-sm"
+        >
+          Load MAxO
+        </button>
+        <span class="text-xs text-gray-500">{{ maxoMessage }}</span>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <button
+          (click)="loadMaxoDiagnosticAnnots()"
+          class="w-32 px-2 py-1 bg-blue-500 text-white rounded text-sm"
+        >
+          Load Annots
+        </button>
+        <span class="text-xs text-gray-500">{{ annotsLoaded }}</span>
+      </div>
     </div>
   </div>
-  <app-hpoautocomplete></app-hpoautocomplete>
-  <app-maxoautocomplete></app-maxoautocomplete>
+
+  <!-- Right Panel: Table -->
+  <div class="flex-1 p-4 overflow-auto max-h-full">
+    <table class="w-full table-auto border-collapse border border-gray-300 text-sm">
+      <thead>
+        <tr class="bg-gray-100">
+          <th class="border border-gray-300 px-4 py-2">Item</th>
+          <th class="border border-gray-300 px-4 py-2">Count</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of tableData">
+          <td class="border border-gray-300 px-4 py-2">{{ row.col1 }}</td>
+          <td class="border border-gray-300 px-4 py-2">{{ row.col2 }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<app-hpoautocomplete></app-hpoautocomplete>
+<app-maxoautocomplete></app-maxoautocomplete>
