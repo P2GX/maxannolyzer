@@ -3,7 +3,7 @@ use std::{collections::HashMap, sync::Arc};
 use ontolius::{common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{csr::FullCsrOntology, HierarchyWalks, OntologyTerms}, term::MinimalTerm, TermId};
 use tauri_plugin_fs::FilePath;
 
-use super::maxo_annotation_container::MaxoAnnotationContainer;
+use super::{maxo_annotation_container::MaxoAnnotationContainer, maxo_relation::MaxoRelation};
 
 
 
@@ -28,13 +28,11 @@ impl Maxolyzer {
     pub fn set_hpo(&mut self, hpo: Arc<FullCsrOntology>) {
         self.hpo = Some(hpo);
         self.initialize_hpo_autocomplete();
-        println!("SET HPO");
     }
 
     pub fn set_maxo(&mut self, maxo: Arc<FullCsrOntology>) {
         self.maxo = Some(maxo);
         self.initialize_maxo_autocomplete();
-        println!("SET MAxO");
     }
 
     pub fn load_annots(&mut self, file: FilePath ) -> Result<(), String> {
@@ -80,6 +78,7 @@ impl Maxolyzer {
                         Some(term) => {
                             let label = term.name();
                             let ac_string = format!("{tid} - {label}");
+                            println!("{}", ac_string);
                             self.maxo_auto_complete.push(ac_string);
                             
                         },
@@ -136,6 +135,54 @@ impl Maxolyzer {
         let n_maxo = self.maxo_n_terms();
         rows.push(vec!["MAxO terms".to_string(), format!("{n_maxo}")]);
         rows
+    }
+
+    pub fn get_next_unannotated_hpo(&self) -> Result<String, String> {
+        match &self.annotation_container {
+            Some(container) => {
+                match &self.hpo {
+                    Some(hpo) => {
+                        let hpo_clone = hpo.clone();
+                        return container.get_next_unannotated_hpo(hpo_clone);
+                    } 
+                    None => return Err(format!("HPO not initialized")),
+                }
+            }, 
+            None => Ok("".to_string()),
+        }
+    }
+
+    /// TODO get this from settings module
+    pub fn get_orcid(&self) -> &str {
+        "ORCID:0000-0002-0736-9199"
+    }
+
+    pub fn submit_maxo_annotation(
+        &self,
+        hpo_string: String,
+        maxo_string: String,
+        relation: String
+    ) -> Result<(),String> {
+        let hpo_parts: Vec<&str> = hpo_string.splitn(2, '-').map(|s| s.trim()).collect();
+        let maxo_parts: Vec<&str> = maxo_string.splitn(2, '-').map(|s| s.trim()).collect();
+        let rel = MaxoRelation::from_string(&relation)?;
+        if hpo_parts.len() != 2 {
+            return Err(format!("Malformed HPO string: {}", hpo_string));
+        }
+        if maxo_parts.len() != 2 {
+            return Err(format!("Malformed maxo string: {}", maxo_string));
+        }
+        match &self.annotation_container {
+            Some(container) => {
+                container.add_annotation(&hpo_parts, &maxo_parts, rel, self.get_orcid());
+            },
+            None => {
+                return Err(format!("Annotations not initialized"));
+            },
+        }
+        // let expected_header_fields = vec!["hpo_id", "hpo_label", "predicate_id","maxo_id", "maxo_label", "creator_id"];
+
+        Ok(())
     }
 
 

@@ -27,6 +27,8 @@ use super::maxo_relation::MaxoRelation;
 /// hpo_id	hpo_label	predicate_id	maxo_id	maxo_label	creator_id
 /// HP:0020075	Leucine crystalluria	is_observable_through	MAXO:0000143	urine cytology examination	ORCID:0000-0002-0736-9199
 
+
+#[derive(Debug)]
 pub struct MaxoAnnotation {
     hpo_id: String,
     hpo_label: String,
@@ -39,7 +41,7 @@ pub struct MaxoAnnotation {
 
 impl MaxoAnnotation {
 
-     fn new(tokens: Vec<&str>) -> Result<Self, String> {
+    pub fn new(tokens: Vec<&str>) -> Result<Self, String> {
         let s = Self {
             hpo_id: tokens[0].to_string(),
             hpo_label: tokens[1].to_string(),
@@ -60,6 +62,8 @@ impl MaxoAnnotation {
             return MaxoAnnotation::new(tokens);
          }
     }
+
+    
 
     pub fn to_row(&self) -> Vec<String> {
         let mut items: Vec<String> = Vec::new();

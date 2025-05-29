@@ -1,13 +1,15 @@
+use ontolius::common::hpo::PHENOTYPIC_ABNORMALITY;
+use ontolius::ontology::csr::FullCsrOntology;
+use ontolius::ontology::{HierarchyWalks, OntologyTerms};
+use ontolius::term::MinimalTerm;
 use ontolius::TermId;
-use tauri_plugin_fs::FilePath;
-
 use super::maxo_annotation::MaxoAnnotation;
-
+use super::maxo_relation::MaxoRelation;
 use std::collections::HashSet;
-use std::fmt::format;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
-use std::path::{Path, PathBuf};
+use std::path::{Path};
+use std::sync::Arc;
 
 
 
@@ -38,7 +40,6 @@ impl MaxoAnnotationContainer {
                     return Err(format!("Malformed MAxO diagnostic header: '{line}'"));
                 }
             } else {
-                println!("MAXO: {line}");
                 let annot = MaxoAnnotation::from_row(line)?;
                 annots.push(annot);
             }
@@ -76,6 +77,34 @@ pub fn annotation_count(&self) -> usize {
     self.annotations.len()
 }
 
+pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>) -> Result<String, String> {
+        for term_id in hpo.iter_descendant_ids(&PHENOTYPIC_ABNORMALITY) {
+            if ! self.hpo_id_set.contains(term_id) {
+                match hpo.term_by_id(term_id) {
+                    Some(term) => {
+                        let name = term.name();
+                        let hpo_string = format!("{} - {}", term_id.to_string(), term.name());
+                        return Ok(hpo_string);
+                    },
+                    None => return Err(format!("Could not find term for {term_id}")),
+                }
+            }
+        }
+        Ok("No unannotated term found".to_string())
+    }
 
+
+    pub fn add_annotation(&self,
+        hpo_parts: &Vec<&str>, 
+        maxo_parts: &Vec<&str>, 
+        relation: MaxoRelation,
+        orcid: &str) -> Result<(), String> {
+            let tokens: Vec<&str> = vec![hpo_parts[0], hpo_parts[1], relation.to_str(), maxo_parts[0], maxo_parts[1], orcid];
+            let annot: MaxoAnnotation = MaxoAnnotation::new(tokens)?;
+            println!("{:?}", annot);
+            Ok(())
+        }
+    
+     
 
 }

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, Input, OnChanges, SimpleChanges, Output, EventEmitter } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, switchMap, startWith, of } from 'rxjs';
 import { invoke } from '@tauri-apps/api/core';
@@ -27,6 +27,15 @@ export class HpoAutocompleteComponent implements OnInit {
   control = new FormControl('');
   options: string[] = [];
 
+  @Input() inputString: string = '';
+  @Output() selected = new EventEmitter<string>();
+
+   ngOnChanges(changes: SimpleChanges) {
+    if (changes['inputString'] && changes['inputString'].currentValue !== undefined) {
+      this.control.setValue(this.inputString);
+    }
+  }
+
   ngOnInit(): void {
     this.control.valueChanges.pipe(
       startWith(''),
@@ -52,6 +61,7 @@ export class HpoAutocompleteComponent implements OnInit {
           invoke('set_selected_hpo_term', { hpoTerm: hpoId })
             .then(() => console.log('Selected HPO term sent:', hpoId))
             .catch(console.error);
+          this.selected.emit(value); 
         }
         invoke('set_selected_hpo_term', { hpoTerm: value })
           .then(() => console.log('Selected HPO term sent:', value))

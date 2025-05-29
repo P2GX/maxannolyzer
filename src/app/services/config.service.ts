@@ -46,4 +46,24 @@ export class ConfigService {
   async updateAnnotationStats(): Promise<Record<string, string>> {
     return await invoke<Record<string, string>>('update_descriptive_stats');
   }
+
+  async getNextUnannotatedHpo(): Promise<String> {
+    return await invoke<string>("get_next_unannotated_hpo");
+  }
+
+  async submitAnnotation(hpoString: string, maxoString: string, relation: string): Promise<void> {
+    console.log("submitAnnotation: ", hpoString, maxoString, relation);
+    try {
+      const result = await invoke<string>("submit_maxo_annotation", {
+        hpoString,
+        maxoString,
+        relation
+      });
+      console.log('Annotation submitted:', result);
+    } catch (error) {
+      console.error('Error submitting annotation:', error);
+    }
+  }
+
+
 }

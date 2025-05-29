@@ -18,6 +18,13 @@ impl MaxoRelation {
             _ => Err(format!("did not recognize relation '{s}'")),
         }
     }
+
+    pub fn to_str(&self) -> &str {
+        match &self {
+            MaxoRelation::Observable => "is_observable_through",
+            MaxoRelation::PrenatallyObservable => "is_prenatally_observable_through" ,
+        }
+    }
 }
 
 

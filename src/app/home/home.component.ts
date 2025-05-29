@@ -1,13 +1,11 @@
 import { Component, OnInit, NgZone, OnDestroy } from '@angular/core';
-import { HpoloaderComponent } from '../components/hpoloader/hpoloader.component';
-import { PhetoolsloaderComponent } from "../components/phetoolsloader/phetoolsloader.component";
 import { HpoAutocompleteComponent } from '../hpoautocomplete/hpoautocomplete.component';
 import { CommonModule } from '@angular/common';
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
 import { MaxoAutocompleteComponent } from "../maxoautocomplete/maxoautocomplete.component";
 import { ConfigService } from '../services/config.service';
-
+import { FormsModule } from '@angular/forms';
 
 export interface TableRow {
   col1: string;
@@ -17,11 +15,13 @@ export interface TableRow {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [HpoAutocompleteComponent, HpoloaderComponent, PhetoolsloaderComponent, MaxoAutocompleteComponent, CommonModule],
+  imports: [HpoAutocompleteComponent, MaxoAutocompleteComponent, CommonModule, FormsModule],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })
 export class HomeComponent implements OnInit, OnDestroy {
+
+
 
   constructor(private ngZone: NgZone, private configService: ConfigService) {}
 
@@ -32,9 +32,22 @@ export class HomeComponent implements OnInit, OnDestroy {
   maxoMessage: string = "not initialized";
   annotsMessage: string = "not initialized";
 
+  selectedHpoTerm: string = "";
+  selectedMaxoTerm: string = "";
+
   tableData: TableRow[] = [];
   
   unlisten: UnlistenFn | undefined;
+
+  hpoInputString: string = '';
+
+  selectedRelation: string =  "is_observable_through"; 
+
+  relationOptions: { label: string; value: string }[] = [
+    { label: 'Observable', value: 'is_observable_through' },
+    { label: 'Prenatal', value: 'is_prenatally_observable_through' },
+  ];
+
 
 
  
@@ -145,5 +158,38 @@ export class HomeComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     if (this.unlisten) this.unlisten();
   }
+
+  submitAnnotation() {
+    console.log("home component, submitAnnotation", this.selectedHpoTerm,  this.selectedMaxoTerm, this.selectedRelation);
+     try {
+      this.configService.submitAnnotation(this.selectedHpoTerm,  this.selectedMaxoTerm, this.selectedRelation);
+    } catch (error) {
+      console.error("Failed to submit annotation:", error);
+      this.hpoMessage = "Failed to submit annotation";
+    } finally {
+      this.configService.updateAnnotationStats();
+    }
+    
+    // this.selectedRelation
+    
+  }
+
+
+
+  async getNextUnannotated() {
+    try {
+      console.log("Getting next unannotated HPO")
+      this.configService.getNextUnannotatedHpo().then(next_hpo => {
+        this.hpoInputString = next_hpo.toString();
+      });
+    } catch (error) {
+      console.error("Failed to Getting next unannotated HPO", error);
+      this.hpoMessage = "Error Getting next unannotated HPO";
+      this.hpoInputString = '';
+    } finally {
+      this.configService.updateAnnotationStats();
+    }
+  }
+
 
 }

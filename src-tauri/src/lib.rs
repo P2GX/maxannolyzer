@@ -29,7 +29,9 @@ pub fn run() {
             load_annots,
             get_hpo_autocomplete_terms,
             get_maxo_autocomplete_terms,
-            update_descriptive_stats
+            update_descriptive_stats,
+            get_next_unannotated_hpo,
+            submit_maxo_annotation,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -227,3 +229,29 @@ fn update_descriptive_stats<R: Runtime>(
         let descriptive_map: Vec<Vec<String>> = maxolyzer_guard.annotation_stats();
         let _ = app.emit("updateTable", descriptive_map);
 }
+
+
+#[tauri::command]
+fn get_next_unannotated_hpo(
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>) -> Result<String,String> {
+        let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+        let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        let next_hpo = maxolyzer_guard.get_next_unannotated_hpo()?;
+        Ok(next_hpo)
+}
+
+
+#[tauri::command]
+fn submit_maxo_annotation(
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
+    hpo_string: String,
+    maxo_string: String,
+    relation: String
+) -> Result<(),String> {
+        let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+        let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        let _ = maxolyzer_guard.submit_maxo_annotation(hpo_string, maxo_string, relation)?;
+        Ok(())
+}
+
+
