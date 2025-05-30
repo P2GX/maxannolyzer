@@ -173,11 +173,7 @@ impl Maxolyzer {
         if maxo_parts.len() != 2 {
             return Err(format!("Malformed maxo string: {}", maxo_string));
         }
-
-        // 👇 Immutable borrow happens here
         let orcid = self.get_orcid();
-
-        // 👇 Mutable borrow happens later
         match &mut self.annotation_container {
             Some(container) => {
                 container.add_annotation(&hpo_parts, &maxo_parts, rel, &orcid);
@@ -186,9 +182,18 @@ impl Maxolyzer {
                 return Err("Annotations not initialized".to_string());
             }
         }
+        Ok(())
+    }
 
-    Ok(())
-}
+    pub fn save_annotations(&self) -> Result<(), String> {
+        match &self.annotation_container {
+            Some(container) => {
+                container.write_to_file().map_err(|e| e.to_string())?;
+                Ok(())
+            }
+            None => Err(format!("Annotations not initialized")),
+        }
+    }
 
 
 
@@ -223,6 +228,10 @@ impl Maxolyzer {
             },
             None => 0,
         }
+    }
+
+    pub fn do_annotation_qc(&self) -> String {
+        "ALL OK".to_string()
     }
     
 }

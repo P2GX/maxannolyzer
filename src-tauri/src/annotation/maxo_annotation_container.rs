@@ -106,12 +106,14 @@ pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>) -> Result<Stri
         maxo_parts: &Vec<&str>, 
         relation: MaxoRelation,
         orcid: &str) -> Result<(), String> {
+            println!("Pre n = {}", self.annotation_count());
             let tokens: Vec<&str> = vec![hpo_parts[0], hpo_parts[1], relation.to_str(), maxo_parts[0], maxo_parts[1], orcid];
             let annot: MaxoAnnotation = MaxoAnnotation::new(tokens)?;
             if self.annotation_set.contains(&annot) {
                 return Err(format!("Annotation already contained: {:?}", annot));
             }
             self.annotation_set.insert(annot);
+            println!("Post n = {}", self.annotation_count());
             Ok(())
         }
     
@@ -134,7 +136,7 @@ pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>) -> Result<Stri
              writeln!(writer, "{}", line)?;
         }
         Ok(())
-}
+    }
      
 
 }

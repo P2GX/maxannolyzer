@@ -3,7 +3,7 @@ pub mod annotation;
 pub mod dto;
 pub mod ontology;
 
-use std::{collections::HashMap, hash::Hash, sync::{Arc, Mutex}};
+use std::{ sync::{Arc, Mutex}};
 use annotation::maxolyzer::{Maxolyzer};
 
 use ontology::ontology_loader;
@@ -32,6 +32,8 @@ pub fn run() {
             update_descriptive_stats,
             get_next_unannotated_hpo,
             submit_maxo_annotation,
+            do_annotation_qc,
+            save_annotations,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -109,7 +111,6 @@ async fn load_annots(
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
 ) -> Result<(), String> {
     let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); 
-    println!("lib.rs: load_annots");
     std::thread::spawn(move || {
         match app.dialog().file().blocking_pick_file() {
             Some(file) => {
@@ -134,34 +135,6 @@ async fn load_annots(
 
 
 
-#[tauri::command]
-async fn save_annotations(
-    app: AppHandle,  
-    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
-) -> Result<(), String> {
-    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
-    let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
-    let contents = "fake".to_string();
-    std::thread::spawn(move || {
-        let result = app.dialog().file().blocking_save_file();
-        if result.is_none() {
-            return;
-        }
-        let file_path = result.unwrap();
-        match file_path.as_path() {
-            Some(path) =>  {
-                std::fs::write(path, contents).expect("Failed to write to file");
-            },
-            None => {
-                let _ = app.emit("annots_saved", "failure");
-            }
-        }
-       
-        let _ = app.emit("annots_saved", "OK");
-    });
-    
-  Ok(())
-}
 
 #[tauri::command]
 async fn open_settings_window<R: Runtime>(app: tauri::AppHandle<R>) -> Result<(), String> {
@@ -254,4 +227,56 @@ fn submit_maxo_annotation(
         Ok(())
 }
 
+
+#[tauri::command]
+fn do_annotation_qc(
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
+) -> String {
+        let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+        let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        return maxolyzer_guard.do_annotation_qc();
+}
+
+
+
+#[tauri::command]
+fn save_annotations(
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
+) -> Result<(), String> {
+        let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+        let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        maxolyzer_guard.save_annotations()
+}
+
+
+/*
+
+#[tauri::command]
+async fn save_annotations(
+    app: AppHandle,  
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
+) -> Result<(), String> {
+    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+    let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+    let contents = "fake".to_string();
+    std::thread::spawn(move || {
+        let result = app.dialog().file().blocking_save_file();
+        if result.is_none() {
+            return;
+        }
+        let file_path = result.unwrap();
+        match file_path.as_path() {
+            Some(path) =>  {
+                std::fs::write(path, contents).expect("Failed to write to file");
+            },
+            None => {
+                let _ = app.emit("annots_saved", "failure");
+            }
+        }
+       
+        let _ = app.emit("annots_saved", "OK");
+    });
+    
+  Ok(())
+} */
 

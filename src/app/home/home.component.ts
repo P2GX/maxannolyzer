@@ -6,6 +6,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { MaxoAutocompleteComponent } from "../maxoautocomplete/maxoautocomplete.component";
 import { ConfigService } from '../services/config.service';
 import { FormsModule } from '@angular/forms';
+import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
+
 
 export interface TableRow {
   col1: string;
@@ -20,13 +22,34 @@ export interface TableRow {
   styleUrl: './home.component.scss'
 })
 export class HomeComponent implements OnInit, OnDestroy {
-saveAnnotation() {
-throw new Error('Method not implemented.');
+
+
+  saveAnnotation() {
+    this.configService.saveAnnotations();
+    throw new Error('Method not implemented.');
+  }
+
+runQc(): void {
+  console.log("Opening QC window...");
+  let message = this.configService.doQc();
+  console.log(message);
+
+  const qcWindow = new WebviewWindow('qc-check', {
+    url: 'index.html#/qc-view',
+    title: 'QC Results',
+    width: 600,
+    height: 400,
+    resizable: true,
+  });
+
+  /*qcWindow.once('tauri://created', () => {
+    console.log('QC window created');
+  });
+
+  qcWindow.once('tauri://error', (err) => {
+    console.error('QC window error:', err);
+  });*/
 }
-runQc() {
-throw new Error('Method not implemented.');
-}
-  
 
 
 

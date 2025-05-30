@@ -10,17 +10,16 @@
     "frontendDist": "../dist/maxannolyzer/browser"
   },
   "app": {
-  
     "windows": [
       {
         "title": "MAxAnnalyzer",
         "width": 1100,
-        "height": 600
+        "height": 750
       }
     ],
     "security": {
     "csp": "default-src 'self' 'unsafe-inline' http://localhost:1420 data:; script-src 'self' 'unsafe-inline' http://localhost:1420; style-src 'self' 'unsafe-inline' http://localhost:1420; img-src 'self' data:; connect-src 'self' file://* http://localhost:1420;"
-}
+    }
   },
   "bundle": {
     "active": true,

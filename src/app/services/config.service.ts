@@ -23,17 +23,8 @@ export class ConfigService {
     return await invoke<string | string>("get_hp_json_path");
   }
 
-  async selectPhetoolsTemplatePath(): Promise<string|string> {
-    return await invoke<string|string>("select_phetools_template_path");
-  }
 
-  async getPhetoolsMatrix(): Promise<string[][]> {
-    return await invoke<string[][]>("get_phetools_table");
-  }
 
-  async loadExistingPhetoolsTemplate(ptTemplatePath: string): Promise<void> {
-    //return await invoke();
-  }
 
   async hpoInitialized(): Promise<boolean > {
     return await invoke<boolean>("hpo_initialized");
@@ -63,6 +54,16 @@ export class ConfigService {
     } catch (error) {
       console.error('Error submitting annotation:', error);
     }
+  }
+
+
+  async doQc(): Promise<String> {
+    return await invoke<String>("do_annotation_qc");
+  }
+
+
+  async saveAnnotations(): Promise<void> {
+    return await invoke<void>("save_annotations");
   }
 
 
