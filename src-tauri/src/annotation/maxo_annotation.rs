@@ -13,7 +13,6 @@
 
 use std::str::FromStr;
 use ontolius::TermId;
-
 use super::maxo_relation::MaxoRelation;
 
 
@@ -28,7 +27,7 @@ use super::maxo_relation::MaxoRelation;
 /// HP:0020075	Leucine crystalluria	is_observable_through	MAXO:0000143	urine cytology examination	ORCID:0000-0002-0736-9199
 
 
-#[derive(Debug)]
+#[derive(Clone, Debug,  Hash, PartialEq)]
 pub struct MaxoAnnotation {
     hpo_id: String,
     hpo_label: String,
@@ -80,5 +79,48 @@ impl MaxoAnnotation {
         let tid = TermId::from_str(&self.hpo_id).unwrap();
         tid
     }
+
+    pub fn hpo_id(&self) -> &str {
+        &self.hpo_id
+    }
     
 }
+
+impl Eq for MaxoAnnotation {}
+
+impl PartialOrd for MaxoAnnotation {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.hpo_id.cmp(&other.hpo_id))
+    }
+}
+
+impl Ord for MaxoAnnotation {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.hpo_id.cmp(&other.hpo_id)
+    }
+}
+
+// region:    --- Tests
+
+#[cfg(test)]
+mod tests {
+    type Result<T> = core::result::Result<T, Box<dyn std::error::Error>>; // For tests.
+
+    use super::*;
+
+    #[test]
+    fn test_equality() -> Result<()> {
+        let bronchiectasis_items = vec!["HP:0002110", "Bronchiectasis", "is_observable_through", "MAXO:0001183", "bronchoscopy", "ORCID:0000-0002-0736-9199"];
+         let bronchiectasis_items_2 = vec!["HP:0002110", "Bronchiectasis", "is_observable_through", "MAXO:0001183", "bronchoscopy", "ORCID:0000-0002-0736-9199"];
+        let turricephaly_items = vec!["HP:0000262", "Turricephaly", "is_observable_through", "MAXO:0001254", "skull radiograph procedure", "ORCID:0000-0002-0736-9199"];
+        let bronchiectasis_1 = MaxoAnnotation::new(bronchiectasis_items);
+        let turricephaly = MaxoAnnotation::new(turricephaly_items);
+        let bronchiectasis_2 = MaxoAnnotation::new(bronchiectasis_items_2);
+        assert_eq!(bronchiectasis_1, bronchiectasis_2);
+        assert_ne!(bronchiectasis_1, turricephaly);
+        assert_ne!(bronchiectasis_2, turricephaly);
+        Ok(())
+    }
+}
+
+// endregion: --- Tests

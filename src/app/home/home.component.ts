@@ -20,6 +20,13 @@ export interface TableRow {
   styleUrl: './home.component.scss'
 })
 export class HomeComponent implements OnInit, OnDestroy {
+saveAnnotation() {
+throw new Error('Method not implemented.');
+}
+runQc() {
+throw new Error('Method not implemented.');
+}
+  
 
 
 
@@ -42,6 +49,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   hpoInputString: string = '';
 
   selectedRelation: string =  "is_observable_through"; 
+  // for the radio button, controls whether we also add annotations for the descendants of an HPO term
+  includeDescendants: boolean= false;
 
   relationOptions: { label: string; value: string }[] = [
     { label: 'Observable', value: 'is_observable_through' },

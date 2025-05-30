@@ -249,7 +249,7 @@ fn submit_maxo_annotation(
     relation: String
 ) -> Result<(),String> {
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
-        let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let _ = maxolyzer_guard.submit_maxo_annotation(hpo_string, maxo_string, relation)?;
         Ok(())
 }

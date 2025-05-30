@@ -66,23 +66,73 @@
       class="px-4 py-2 bg-green-600 text-white rounded text-sm">Get Next Unannotated HPO</button>
   </div>
 
-  
-  <div class="flex items-center space-x-4">
+  <div class="flex items-center space-x-6 text-sm">
+  <!-- Submit button -->
+  <button (click)="submitAnnotation()"
+    class="px-4 py-2 bg-purple-600 text-white rounded text-sm">
+    Submit
+  </button>
+
+ <div class="flex items-center space-x-6 text-sm w-full">
+  <!-- Left-side content -->
+  <div class="flex items-center space-x-6">
     <button (click)="submitAnnotation()"
-      class="px-4 py-2 bg-purple-600 text-white rounded text-sm">Submit</button>
-    <div class="flex space-x-2">
-  <label
-    *ngFor="let option of relationOptions"
-    class="text-sm flex items-center space-x-1"
-  >
-    <input
-      type="radio"
-      name="rating"
-      [value]="option.value"
-      [(ngModel)]="selectedRelation"
-    />
-    <span>{{ option.label }}</span>
-  </label>
-</div>
+      class="px-4 py-2 bg-purple-600 text-white rounded text-sm">
+      Submit
+    </button>
+
+    <div class="flex space-x-4 items-center">
+      <span>Relation:</span>
+      <label *ngFor="let option of relationOptions" class="flex items-center space-x-1">
+        <input
+          type="radio"
+          name="rating"
+          [value]="option.value"
+          [(ngModel)]="selectedRelation"
+        />
+        <span>{{ option.label }}</span>
+      </label>
+    </div>
+
+    <div class="flex space-x-4 items-center">
+      <span class="text-red-500">Include HPO descendants:</span>
+      <label class="flex items-center space-x-1">
+        <input
+          type="radio"
+          name="includeDescendants"
+          [value]="true"
+          [(ngModel)]="includeDescendants"
+        />
+        <span>True</span>
+      </label>
+      <label class="flex items-center space-x-1">
+        <input
+          type="radio"
+          name="includeDescendants"
+          [value]="false"
+          [(ngModel)]="includeDescendants"
+        />
+        <span>False</span>
+      </label>
+    </div>
   </div>
+
+  <!-- Right-side buttons -->
+  <div class="ml-auto flex space-x-4">
+    <button
+      (click)="runQc()"
+      class="px-4 py-2 bg-blue-500 text-white rounded text-sm"
+    >
+      Do QC
+    </button>
+    <button
+      (click)="saveAnnotation()"
+      class="px-4 py-2 bg-green-600 text-white rounded text-sm"
+    >
+      Save
+    </button>
+  </div>
+</div>
+
+
 </div>

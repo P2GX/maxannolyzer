@@ -8,50 +8,57 @@ use super::maxo_relation::MaxoRelation;
 use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
-use std::path::{Path};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
-
+use std::io::{Write, BufWriter};
 
 
 pub struct MaxoAnnotationContainer {
-    annotations: Vec<MaxoAnnotation>,
-    hpo_id_set: HashSet<TermId>
+    annotation_set: HashSet<MaxoAnnotation>,
+    hpo_id_set: HashSet<TermId>,
+    path: PathBuf,
+    header_lines: Vec<String>
 }
 
 
 impl MaxoAnnotationContainer {
 
-    pub fn new(lines: &Vec<String>) -> Result<Self, String> {
-        let mut annots: Vec<MaxoAnnotation> = Vec::with_capacity(lines.len());
+    pub fn new(lines: &Vec<String>, path: &Path) -> Result<Self, String> {
+        let mut annot_set: HashSet<MaxoAnnotation> = HashSet::new();
         let expected_header_fields = vec!["hpo_id", "hpo_label", "predicate_id","maxo_id", "maxo_label", "creator_id"];
         let expected_header = expected_header_fields.join("\t");
-
+        let mut headers = Vec::new();
         for (i, line) in lines.iter().enumerate() {
             if i == 0 {
                 if ! line.starts_with("#") {
                     return Err(format!("Malformed first line {line}"));
                 }
+                headers.push(line.clone());
             } else if i == 1 {
                 if ! line.starts_with("#") { // todo - extract version
                     return Err(format!("Malformed first line {line}"));
                 }
+                 headers.push(line.clone());
             }  else if i == 2 {
                 if line != &expected_header {
                     return Err(format!("Malformed MAxO diagnostic header: '{line}'"));
                 }
+                 headers.push(line.clone());
             } else {
                 let annot = MaxoAnnotation::from_row(line)?;
-                annots.push(annot);
+                annot_set.insert(annot);
             }
         }
         let mut hpo_id_set: HashSet<TermId> = HashSet::new();
-        for annot in &annots {
+        for annot in &annot_set {
             let tid = annot.get_hpo_term_id();
             hpo_id_set.insert(tid);
         }
         Ok(Self { 
-            annotations: annots,
-            hpo_id_set: hpo_id_set
+            annotation_set: annot_set,
+            hpo_id_set: hpo_id_set,
+            path: path.to_path_buf(),
+            header_lines: headers
         })
     }
 
@@ -66,7 +73,7 @@ pub fn init_from_path(path: &Path) -> Result<MaxoAnnotationContainer, String>
         .collect::<Result<Vec<String>, _>>()
         .map_err(|e| format!("Failed to read lines: {}", e))?;
     println!("MaxoAnnotationContainer::init_from_path got {} lines", lines.len());
-    Self::new(&lines)  
+    Self::new(&lines, path)  
 }
 
 pub fn annotated_hpo_count(&self) -> usize {
@@ -74,7 +81,7 @@ pub fn annotated_hpo_count(&self) -> usize {
 }
 
 pub fn annotation_count(&self) -> usize {
-    self.annotations.len()
+    self.annotation_set.len()
 }
 
 pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>) -> Result<String, String> {
@@ -94,17 +101,40 @@ pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>) -> Result<Stri
     }
 
 
-    pub fn add_annotation(&self,
+    pub fn add_annotation(&mut self,
         hpo_parts: &Vec<&str>, 
         maxo_parts: &Vec<&str>, 
         relation: MaxoRelation,
         orcid: &str) -> Result<(), String> {
             let tokens: Vec<&str> = vec![hpo_parts[0], hpo_parts[1], relation.to_str(), maxo_parts[0], maxo_parts[1], orcid];
             let annot: MaxoAnnotation = MaxoAnnotation::new(tokens)?;
-            println!("{:?}", annot);
+            if self.annotation_set.contains(&annot) {
+                return Err(format!("Annotation already contained: {:?}", annot));
+            }
+            self.annotation_set.insert(annot);
             Ok(())
         }
     
+    pub fn get_sorted_annotations(&self) -> Vec<MaxoAnnotation> {
+        let mut annot_list: Vec<_> = self.annotation_set.iter().cloned().collect();
+        annot_list.sort();
+        annot_list
+    }
+
+
+    pub fn write_to_file(&self) -> std::io::Result<()> {
+        let file = File::create(self.path.clone())?; 
+        let mut writer = BufWriter::new(file);
+        let annot_list = self.get_sorted_annotations();
+        for line in &self.header_lines {
+           writeln!(writer, "{}", line)?;
+        }
+        for annot in annot_list {
+            let line = annot.to_row().join("\t");
+             writeln!(writer, "{}", line)?;
+        }
+        Ok(())
+}
      
 
 }

@@ -153,37 +153,43 @@ impl Maxolyzer {
     }
 
     /// TODO get this from settings module
-    pub fn get_orcid(&self) -> &str {
-        "ORCID:0000-0002-0736-9199"
+    pub fn get_orcid(&self) -> String {
+        "ORCID:0000-0002-0736-9199".to_string()
     }
 
     pub fn submit_maxo_annotation(
-        &self,
+        &mut self,
         hpo_string: String,
         maxo_string: String,
-        relation: String
-    ) -> Result<(),String> {
+        relation: String,
+    ) -> Result<(), String> {
         let hpo_parts: Vec<&str> = hpo_string.splitn(2, '-').map(|s| s.trim()).collect();
         let maxo_parts: Vec<&str> = maxo_string.splitn(2, '-').map(|s| s.trim()).collect();
         let rel = MaxoRelation::from_string(&relation)?;
+
         if hpo_parts.len() != 2 {
             return Err(format!("Malformed HPO string: {}", hpo_string));
         }
         if maxo_parts.len() != 2 {
             return Err(format!("Malformed maxo string: {}", maxo_string));
         }
-        match &self.annotation_container {
-            Some(container) => {
-                container.add_annotation(&hpo_parts, &maxo_parts, rel, self.get_orcid());
-            },
-            None => {
-                return Err(format!("Annotations not initialized"));
-            },
-        }
-        // let expected_header_fields = vec!["hpo_id", "hpo_label", "predicate_id","maxo_id", "maxo_label", "creator_id"];
 
-        Ok(())
-    }
+        // 👇 Immutable borrow happens here
+        let orcid = self.get_orcid();
+
+        // 👇 Mutable borrow happens later
+        match &mut self.annotation_container {
+            Some(container) => {
+                container.add_annotation(&hpo_parts, &maxo_parts, rel, &orcid);
+            }
+            None => {
+                return Err("Annotations not initialized".to_string());
+            }
+        }
+
+    Ok(())
+}
+
 
 
     pub fn maxo_version(&self) -> String {

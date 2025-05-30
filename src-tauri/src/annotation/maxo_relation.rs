@@ -2,7 +2,7 @@ use std::fmt;
 
 
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
 pub enum MaxoRelation {
     Observable,
     PrenatallyObservable
