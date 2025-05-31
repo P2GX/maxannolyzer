@@ -1,6 +1,6 @@
 use ontolius::TermId;
 
-
+#[derive(Clone)]
 pub struct TermDto {
     pub primary_tid: String,
     pub label: String

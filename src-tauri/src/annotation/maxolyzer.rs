@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, str::FromStr, sync::Arc};
 
 use ontolius::{common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{csr::FullCsrOntology, HierarchyWalks, OntologyTerms}, term::MinimalTerm, TermId};
 use tauri_plugin_fs::FilePath;
@@ -162,10 +162,11 @@ impl Maxolyzer {
         hpo_string: String,
         maxo_string: String,
         relation: String,
-    ) -> Result<(), String> {
+        include_descendants: bool
+    ) -> Result<(i32,i32), String> {
         let hpo_parts: Vec<&str> = hpo_string.splitn(2, '-').map(|s| s.trim()).collect();
         let maxo_parts: Vec<&str> = maxo_string.splitn(2, '-').map(|s| s.trim()).collect();
-        let rel = MaxoRelation::from_string(&relation)?;
+        let maxo_relation = MaxoRelation::from_string(&relation)?;
 
         if hpo_parts.len() != 2 {
             return Err(format!("Malformed HPO string: {}", hpo_string));
@@ -174,15 +175,38 @@ impl Maxolyzer {
             return Err(format!("Malformed maxo string: {}", maxo_string));
         }
         let orcid = self.get_orcid();
-        match &mut self.annotation_container {
-            Some(container) => {
-                container.add_annotation(&hpo_parts, &maxo_parts, rel, &orcid);
-            }
-            None => {
-                return Err("Annotations not initialized".to_string());
+        let container = match &mut self.annotation_container {
+            Some(container) => container,
+            None => return Err("Annotations not initialized".to_string()),
+        };
+        let hpo_clone = match &self.hpo {
+            Some(hpo) => hpo.clone(),
+            None => return Err("HPO not initialized".to_string()),
+        };
+        let mut hpo_dto_list: Vec<TermDto> = Vec::new();
+        let hpo_id = TermId::from_str(hpo_parts[0]).map_err(|e|e.to_string())?;
+        let hpo_label = hpo_parts[1];
+        let maxo_id = TermId::from_str(maxo_parts[0]).map_err(|e|e.to_string())?;
+        let maxo_label = maxo_parts[1];
+        let maxo_dto = TermDto::new(&maxo_id, maxo_label);
+        hpo_dto_list.push(TermDto::new(&hpo_id, hpo_label));
+        if include_descendants {
+            for tid in hpo_clone.iter_descendant_ids(&hpo_id) {
+                match hpo_clone.term_by_id(tid) {
+                    Some(term) => {
+                        hpo_dto_list.push(TermDto::new(tid, term.name()));
+                    },
+                    None => return Err(format!("Could not retrieve Term for {tid}")),
+                }
             }
         }
-        Ok(())
+        let mut annotations_tried = 0;
+        let mut annotations_added = 0;
+        for hpo_dto in hpo_dto_list {
+            annotations_added += container.add_annotation(&hpo_dto, &maxo_dto, maxo_relation.clone(), &orcid);
+            annotations_tried += 1;
+        }
+        Ok((annotations_added, annotations_tried))
     }
 
     pub fn save_annotations(&self) -> Result<(), String> {
@@ -273,7 +297,7 @@ impl Maxolyzer {
 
 
 use tauri::{AppHandle, Emitter};
-use crate::dto::SettingsDto; 
+use crate::dto::{term_dto::TermDto, SettingsDto}; 
 use std::sync::Mutex;
 
 pub fn emit_settings_data_internal(

@@ -221,12 +221,19 @@ fn submit_maxo_annotation<R: Runtime>(
     app: tauri::AppHandle<R>, 
     hpo_string: String,
     maxo_string: String,
-    relation: String
+    relation: String,
+    include_descendants: bool
 ) -> Result<(),String> {
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
-        let _ = maxolyzer_guard.submit_maxo_annotation(hpo_string.clone(), maxo_string.clone(), relation.clone())?;
-        app.emit("added_term", format!("{hpo_string}:{relation}:{maxo_string}"));
+        let n_added = maxolyzer_guard.submit_maxo_annotation(hpo_string.clone(), maxo_string.clone(), relation.clone(), include_descendants)?;
+        let added = n_added.0;
+        let tried = n_added.1;
+        if added > 1 {
+            let _ = app.emit("added_term", format!("{hpo_string}:{relation}:{maxo_string} (added {added}/{tried} descendants)"));
+        } else {
+            let _ = app.emit("added_term", format!("{hpo_string}:{relation}:{maxo_string}"));
+        }
         Ok(())
 }
 

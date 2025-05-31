@@ -1,4 +1,4 @@
-import { Component, OnInit, NgZone, OnDestroy } from '@angular/core';
+import { Component, OnInit, NgZone, OnDestroy, ViewChild } from '@angular/core';
 import { HpoAutocompleteComponent } from '../hpoautocomplete/hpoautocomplete.component';
 import { CommonModule } from '@angular/common';
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
@@ -6,7 +6,6 @@ import { invoke } from '@tauri-apps/api/core';
 import { MaxoAutocompleteComponent } from "../maxoautocomplete/maxoautocomplete.component";
 import { ConfigService } from '../services/config.service';
 import { FormsModule } from '@angular/forms';
-import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
 
 
 export interface TableRow {
@@ -23,22 +22,10 @@ export interface TableRow {
 })
 export class HomeComponent implements OnInit, OnDestroy {
 
-
-
-  saveAnnotation() {
-    this.configService.saveAnnotations();
-    throw new Error('Method not implemented.');
-  }
-
-runQc(): void {
-  console.log("Opening QC window...");
-  let message = this.configService.doQc();
-  console.log(message);
-}
-
-
-
   constructor(private ngZone: NgZone, private configService: ConfigService) {}
+
+  @ViewChild(MaxoAutocompleteComponent) maxo_component!: MaxoAutocompleteComponent;
+  @ViewChild(HpoAutocompleteComponent) hpo_component!: HpoAutocompleteComponent;
 
   hpoLoaded: boolean = false;
   maxoLoaded: boolean = false;
@@ -67,9 +54,17 @@ runQc(): void {
     { label: 'Prenatal', value: 'is_prenatally_observable_through' },
   ];
 
+  saveAnnotation() {
+    this.configService.saveAnnotations();
+    console.log("Saved annotations");
+  }
 
+  runQc(): void {
+    console.log("Opening QC window...");
+    let message = this.configService.doQc();
+    console.log(message);
+  }
 
- 
 
   async ngOnInit() {
     listen('loadedHPO', (event) => {
@@ -167,46 +162,45 @@ runQc(): void {
     }
   }
 
- updateTable(data: string[][]) {
-   if (
-    Array.isArray(data) &&
-    data.every(row => Array.isArray(row) && row.length === 2)
-  ) {
-    this.tableData = data.map(([col1, col2]) => ({ col1, col2 }));
-  } else {
-    console.warn('Invalid table data:', data);
-    this.tableData = [];
+  updateTable(data: string[][]) {
+    if (
+      Array.isArray(data) &&
+      data.every(row => Array.isArray(row) && row.length === 2)
+    ) {
+      this.tableData = data.map(([col1, col2]) => ({ col1, col2 }));
+    } else {
+      console.warn('Invalid table data:', data);
+      this.tableData = [];
+    }
   }
-}
-
-
 
   ngOnDestroy() {
     if (this.unlisten) this.unlisten();
   }
 
   submitAnnotation() {
-    console.log("home component, submitAnnotation", this.selectedHpoTerm,  this.selectedMaxoTerm, this.selectedRelation);
-     try {
-      this.configService.submitAnnotation(this.selectedHpoTerm,  this.selectedMaxoTerm, this.selectedRelation);
+    console.log("submitAnnotation", this.selectedHpoTerm,  this.selectedMaxoTerm, this.selectedRelation);
+    try {
+      this.configService.submitAnnotation(this.selectedHpoTerm,  this.selectedMaxoTerm, this.selectedRelation, this.includeDescendants);
+      //this.selectedMaxoTerm = '';
+      this.maxo_component.clearInput();
     } catch (error) {
       console.error("Failed to submit annotation:", error);
       this.hpoMessage = "Failed to submit annotation";
     } finally {
       this.configService.updateAnnotationStats();
     }
-    
-    // this.selectedRelation
-    
   }
 
 
 
   async getNextUnannotated() {
     try {
-      console.log("Getting next unannotated HPO")
+      console.log("Getting next unannotated HPO");
+      this.hpo_component.clearInput();
       this.configService.getNextUnannotatedHpo().then(next_hpo => {
         this.hpoInputString = next_hpo.toString();
+        this.selectedHpoTerm = this.hpoInputString;
       });
     } catch (error) {
       console.error("Failed to Getting next unannotated HPO", error);

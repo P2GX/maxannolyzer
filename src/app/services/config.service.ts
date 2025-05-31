@@ -43,13 +43,14 @@ export class ConfigService {
     return await invoke<string>("get_next_unannotated_hpo");
   }
 
-  async submitAnnotation(hpoString: string, maxoString: string, relation: string): Promise<void> {
-    console.log("submitAnnotation: ", hpoString, maxoString, relation);
+  async submitAnnotation(hpoString: string, maxoString: string, relation: string, includeDescendants: boolean): Promise<void> {
+    console.log("submitAnnotation: ", hpoString, maxoString, relation, includeDescendants);
     try {
       const result = await invoke<string>("submit_maxo_annotation", {
         hpoString,
         maxoString,
-        relation
+        relation,
+        includeDescendants
       });
       console.log('Annotation submitted:', result);
     } catch (error) {
@@ -63,7 +64,7 @@ export class ConfigService {
   }
 
   async cleanupQc() {
-     return await invoke<String>("cleanup_qc");
+    return await invoke<String>("cleanup_qc");
   }
 
   async saveAnnotations(): Promise<void> {

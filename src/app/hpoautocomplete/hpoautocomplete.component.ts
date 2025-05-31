@@ -69,4 +69,8 @@ export class HpoAutocompleteComponent implements OnInit {
       }
     });
   }
+
+  clearInput() {
+    this.control.reset();
+  }
 }

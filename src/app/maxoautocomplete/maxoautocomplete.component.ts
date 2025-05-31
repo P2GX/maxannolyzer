@@ -27,7 +27,7 @@ export class MaxoAutocompleteComponent implements OnInit {
   control = new FormControl('');
   options: string[] = [];
 
-   @Output() selected = new EventEmitter<string>();
+  @Output() selected = new EventEmitter<string>();
 
   ngOnInit(): void {
     this.control.valueChanges.pipe(
@@ -52,12 +52,16 @@ export class MaxoAutocompleteComponent implements OnInit {
         const match = value.match(/^(MAXO:\d+)/);
         if (match) {
           const maxoId = match[1];
-           this.selected.emit(value); 
+          this.selected.emit(value); 
           invoke('set_selected_maxo_term', { maxoTerm: maxoId })
             .then(() => console.log('Selected MAxO term sent:', maxoId))
             .catch(console.error);
         }
+      }
+    });
   }
-  });
+
+  clearInput() {
+    this.control.reset();
   }
 }
