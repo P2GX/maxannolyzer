@@ -1,4 +1,4 @@
-<h1 class="text-2xl font-semibold p-4">MaxAnnalytor</h1>
+<h1 class="text-2xl font-semibold p-4">MAxAnnoLyzer</h1>
 
 <div class="flex h-[250px]">
   <!-- Left Panel: Buttons -->
@@ -67,9 +67,8 @@
   </div>
 
   <div class="flex items-center space-x-6 text-sm">
- 
 
- <div class="flex items-center space-x-6 text-sm w-full">
+  <div class="flex items-center space-x-6 text-sm w-full">
   <!-- Left-side content -->
   <div class="flex items-center space-x-6">
     <button (click)="submitAnnotation()"
@@ -111,10 +110,11 @@
         <span>False</span>
       </label>
     </div>
+    <p class="text-xs text-gray-500" *ngIf="showAddedTerm">Added annotation: {{ addedTermMessage }}</p>
   </div>
 
   <!-- Right-side buttons -->
-  <div class="ml-auto flex space-x-4">
+  <div class="ml-auto flex space-x-6">
     <button
       (click)="runQc()"
       class="px-4 py-2 bg-blue-500 text-white rounded text-sm"
@@ -123,6 +123,10 @@
       (click)="saveAnnotation()"
       class="px-4 py-2 bg-green-600 text-white rounded text-sm"
     >Save</button>
+    <button
+      (click)="cleanupQc()"
+      class="px-4 py-2 bg-red-600 text-white rounded text-sm"
+    >Cleanup QC issues</button>
   </div>
 </div>
 

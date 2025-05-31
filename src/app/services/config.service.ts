@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
   providedIn: 'root'
 })
 export class ConfigService {
+ 
   constructor() {}
 
   async selectHpJsonFile(): Promise<string | null> {
@@ -61,6 +62,9 @@ export class ConfigService {
     return await invoke<String>("do_annotation_qc");
   }
 
+  async cleanupQc() {
+     return await invoke<String>("cleanup_qc");
+  }
 
   async saveAnnotations(): Promise<void> {
     return await invoke<void>("save_annotations");

@@ -3,7 +3,7 @@ use std::{collections::HashMap, sync::Arc};
 use ontolius::{common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{csr::FullCsrOntology, HierarchyWalks, OntologyTerms}, term::MinimalTerm, TermId};
 use tauri_plugin_fs::FilePath;
 
-use super::{maxo_annotation_container::MaxoAnnotationContainer, maxo_relation::MaxoRelation};
+use super::{annotation_qc::AnnotationQc, maxo_annotation_container::MaxoAnnotationContainer, maxo_relation::MaxoRelation};
 
 
 
@@ -208,10 +208,6 @@ impl Maxolyzer {
         }
     }
 
-    pub fn maxo_n_diagnostic_terms(&self) -> usize {
-        42
-    }
-
     pub fn n_annotations(&self) -> usize {
         match &self.annotation_container {
             Some(container) => {
@@ -231,7 +227,46 @@ impl Maxolyzer {
     }
 
     pub fn do_annotation_qc(&self) -> String {
-        "ALL OK".to_string()
+        let hpo = match &self.hpo {
+            Some(hpo) => hpo,
+            None => return "<h1>HPO not initialized</h1>".to_string(),
+        };
+
+        let maxo = match &self.maxo {
+            Some(maxo) => maxo,
+            None => return "<h1>MAXO not initialized</h1>".to_string(),
+        };
+
+        let container = match &self.annotation_container {
+            Some(container) => container,
+            None => return "<h1>Annotations not initialized</h1>".to_string(),
+        };
+        let annot_qc = AnnotationQc::new(hpo.clone(), maxo.clone());
+        let html = annot_qc.do_qc(&container.get_sorted_annotations());
+        return html;
+    }
+
+
+    pub fn cleanup_qc(&mut self) -> String {
+        let hpo = match &self.hpo {
+            Some(hpo) => hpo,
+            None => return "<h1>HPO not initialized</h1>".to_string(),
+        };
+
+        let maxo = match &self.maxo {
+            Some(maxo) => maxo,
+            None => return "<h1>MAXO not initialized</h1>".to_string(),
+        };
+
+        let container = match &mut self.annotation_container {
+            Some(container) => container,
+            None => return "<h1>Annotations not initialized</h1>".to_string(),
+        };
+        let annot_qc = AnnotationQc::new(hpo.clone(), maxo.clone());
+        match annot_qc.cleanup(container) {
+            Ok(html) => { return html; },
+            Err(e) => { return format!("<h2>Error with cleanup qc</h><p>{e}</p>"); },
+        };
     }
     
 }

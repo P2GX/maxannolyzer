@@ -30,7 +30,7 @@ export class HpoAutocompleteComponent implements OnInit {
   @Input() inputString: string = '';
   @Output() selected = new EventEmitter<string>();
 
-   ngOnChanges(changes: SimpleChanges) {
+  ngOnChanges(changes: SimpleChanges) {
     if (changes['inputString'] && changes['inputString'].currentValue !== undefined) {
       this.control.setValue(this.inputString);
     }

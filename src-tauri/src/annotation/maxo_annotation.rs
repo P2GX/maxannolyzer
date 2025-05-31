@@ -11,8 +11,10 @@
 
 
 
-use std::str::FromStr;
+use std::{fmt, str::FromStr};
 use ontolius::TermId;
+use crate::dto::term_dto::TermDto;
+
 use super::maxo_relation::MaxoRelation;
 
 
@@ -53,13 +55,24 @@ impl MaxoAnnotation {
     }
 
     pub fn from_row(row: &String) -> Result<Self, String> {
-         let tokens: Vec<&str> = row.split('\t').collect();
-         println!("from row {} {:?}", tokens.len(), tokens);
-         if tokens.len() != 6 {
-            return Err(format!("Malformed line with {} fields: {}", tokens.len(), row));
-         } else {
-            return MaxoAnnotation::new(tokens);
-         }
+        let tokens: Vec<&str> = row.split('\t').collect();
+        println!("from row {} {:?}", tokens.len(), tokens);
+        if tokens.len() != 6 {
+        return Err(format!("Malformed line with {} fields: {}", tokens.len(), row));
+        } else {
+        return MaxoAnnotation::new(tokens);
+        }
+    }
+
+    pub fn from_dto(hpo_dto: TermDto, maxo_dto: TermDto, relation: MaxoRelation, created_by: &str) -> Self {
+        Self { 
+            hpo_id: hpo_dto.primary_tid, 
+            hpo_label: hpo_dto.label, 
+            relation: relation, 
+            maxo_id: maxo_dto.primary_tid, 
+            maxo_label: maxo_dto.label, 
+            creator_id: created_by.to_string()
+        }
     }
 
     
@@ -83,6 +96,30 @@ impl MaxoAnnotation {
     pub fn hpo_id(&self) -> &str {
         &self.hpo_id
     }
+
+    pub fn hpo_label(&self) -> &str {
+        &self.hpo_label
+    }
+
+    pub fn maxo_id(&self) -> &str {
+        &self.maxo_id
+    }
+
+    pub fn maxo_label(&self) -> &str {
+        &self.maxo_label
+    }
+
+    pub fn creator_id(&self) -> &str {
+        &self.creator_id
+    }
+
+    pub fn get_relation(&self) -> MaxoRelation {
+        self.relation.clone()
+    }
+
+    pub fn is_prenatal(&self) -> bool {
+        self.relation == MaxoRelation::PrenatallyObservable
+    }
     
 }
 
@@ -97,6 +134,21 @@ impl PartialOrd for MaxoAnnotation {
 impl Ord for MaxoAnnotation {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         self.hpo_id.cmp(&other.hpo_id)
+    }
+}
+
+impl fmt::Display for MaxoAnnotation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{} ({}) - {} - {} ({}) [{}]",
+            self.hpo_label,
+            self.hpo_id,
+            self.relation,
+            self.maxo_label,
+            self.maxo_id,
+            self.creator_id
+        )
     }
 }
 

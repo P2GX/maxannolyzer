@@ -24,6 +24,7 @@ export interface TableRow {
 export class HomeComponent implements OnInit, OnDestroy {
 
 
+
   saveAnnotation() {
     this.configService.saveAnnotations();
     throw new Error('Method not implemented.');
@@ -33,22 +34,6 @@ runQc(): void {
   console.log("Opening QC window...");
   let message = this.configService.doQc();
   console.log(message);
-
-  const qcWindow = new WebviewWindow('qc-check', {
-    url: 'index.html#/qc-view',
-    title: 'QC Results',
-    width: 600,
-    height: 400,
-    resizable: true,
-  });
-
-  /*qcWindow.once('tauri://created', () => {
-    console.log('QC window created');
-  });
-
-  qcWindow.once('tauri://error', (err) => {
-    console.error('QC window error:', err);
-  });*/
 }
 
 
@@ -61,6 +46,8 @@ runQc(): void {
   hpoMessage: string = "not initialized";
   maxoMessage: string = "not initialized";
   annotsMessage: string = "not initialized";
+  addedTermMessage: string = '';
+  showAddedTerm: boolean = false;
 
   selectedHpoTerm: string = "";
   selectedMaxoTerm: string = "";
@@ -130,6 +117,13 @@ runQc(): void {
         }
       });
     });
+    listen('added_term', (event) => {
+      this.ngZone.run(() => {
+        this.addedTermMessage = String(event.payload);
+        this.showAddedTerm = true;
+        this.selectedMaxoTerm = '';
+      });
+    });
     this.unlisten = await listen('updateTable', (event) => {
       console.log('Event received:', event);
       if (event.payload && typeof event.payload === 'object') {
@@ -146,7 +140,7 @@ runQc(): void {
       console.error("Failed to call load_hpo:", error);
       this.hpoMessage = "Error calling load_hpo";
     }  finally {
-       this.configService.updateAnnotationStats();
+      this.configService.updateAnnotationStats();
     }
   }
 
@@ -157,7 +151,7 @@ runQc(): void {
       console.error("Failed to call load_maxo:", error);
       this.hpoMessage = "Error calling load_maxo";
     } finally {
-       this.configService.updateAnnotationStats();
+      this.configService.updateAnnotationStats();
     }
   }
 
@@ -223,5 +217,8 @@ runQc(): void {
     }
   }
 
+  cleanupQc() {
+    this.configService.cleanupQc();
+  }
 
 }

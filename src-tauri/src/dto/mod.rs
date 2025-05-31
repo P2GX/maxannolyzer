@@ -1,6 +1,9 @@
 use serde::Serialize;
 
 
+pub mod term_dto;
+
+
 #[derive(Clone,Serialize)]
 pub struct SettingsDto {
     hpo_version: String,

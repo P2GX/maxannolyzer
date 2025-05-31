@@ -38,12 +38,12 @@ impl MaxoAnnotationContainer {
                 if ! line.starts_with("#") { // todo - extract version
                     return Err(format!("Malformed first line {line}"));
                 }
-                 headers.push(line.clone());
+                headers.push(line.clone());
             }  else if i == 2 {
                 if line != &expected_header {
                     return Err(format!("Malformed MAxO diagnostic header: '{line}'"));
                 }
-                 headers.push(line.clone());
+                headers.push(line.clone());
             } else {
                 let annot = MaxoAnnotation::from_row(line)?;
                 annot_set.insert(annot);
@@ -129,14 +129,21 @@ pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>) -> Result<Stri
         let mut writer = BufWriter::new(file);
         let annot_list = self.get_sorted_annotations();
         for line in &self.header_lines {
-           writeln!(writer, "{}", line)?;
+            writeln!(writer, "{}", line)?;
         }
         for annot in annot_list {
             let line = annot.to_row().join("\t");
-             writeln!(writer, "{}", line)?;
+            writeln!(writer, "{}", line)?;
         }
         Ok(())
     }
-     
+
+    pub fn update_annotations(&mut self, annotation_list: Vec<MaxoAnnotation>) {
+        self.annotation_set = annotation_list.into_iter().collect();
+    }
+
+    pub fn get_path(&self) -> PathBuf {
+        self.path.clone()
+    }
 
 }

@@ -19,22 +19,3 @@ pub fn load_ontology(file_path: FilePath) -> Result<FullCsrOntology, String> {
         },
     }
 }
-
-/* 
-pub fn load_maxo_dx_annots(file_path: FilePath) -> Result<Vec<String>, String> {
-    match file_path.as_path() {
-        Some(fpath) => {
-            let f = File::open(fpath);
-            let reader = std::io::BufReader::new(f);
-            let mut lines: Vec<String> = Vec::new();
-            for line in reader.into_iter() {
-                lines.push(line);
-            }
-            return Ok(lines);
-        },
-        None => {
-            return Err(format!("{file_path} is invalid"));
-        }
-    }
-}
-*/

@@ -7,7 +7,7 @@ use std::{ sync::{Arc, Mutex}};
 use annotation::maxolyzer::{Maxolyzer};
 
 use ontology::ontology_loader;
-use tauri::{Emitter, Manager, Runtime};
+use tauri::{Emitter, Manager, Runtime, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri::State;
 use tauri_plugin_fs::{init};
 use tauri_plugin_dialog::DialogExt;
@@ -34,6 +34,7 @@ pub fn run() {
             submit_maxo_annotation,
             do_annotation_qc,
             save_annotations,
+            cleanup_qc,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -217,6 +218,7 @@ fn get_next_unannotated_hpo(
 #[tauri::command]
 fn submit_maxo_annotation(
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
+    app: tauri::AppHandle<R>, 
     hpo_string: String,
     maxo_string: String,
     relation: String
@@ -224,17 +226,34 @@ fn submit_maxo_annotation(
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let _ = maxolyzer_guard.submit_maxo_annotation(hpo_string, maxo_string, relation)?;
+        app.emit("added_term", format!("{hpo_str}:{relation}:{maxo_string}"));
         Ok(())
 }
 
 
 #[tauri::command]
-fn do_annotation_qc(
+fn do_annotation_qc<R: Runtime>(
+    app: tauri::AppHandle<R>, 
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
-) -> String {
+)  {
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
-        let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
-        return maxolyzer_guard.do_annotation_qc();
+        let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        let html = maxolyzer_guard.do_annotation_qc();
+        let encoded_html = urlencoding::encode(&html);
+        let data_url = format!("data:text/html,{}", encoded_html);
+        let url = Url::parse(&data_url).expect("invalid data URL");
+        let option = app.get_webview_window("qc_window");
+        if let Some(window) = option {
+            let _ = window.set_focus();
+        } else {
+            WebviewWindowBuilder::new(
+                &app,
+                "qc_window",
+                WebviewUrl::External(url)
+            )
+            .build()
+            .unwrap();
+        }
 }
 
 
@@ -248,35 +267,29 @@ fn save_annotations(
         maxolyzer_guard.save_annotations()
 }
 
-
-/*
-
 #[tauri::command]
-async fn save_annotations(
-    app: AppHandle,  
+fn cleanup_qc<R: Runtime>(
+    app: tauri::AppHandle<R>, 
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
-) -> Result<(), String> {
-    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
-    let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
-    let contents = "fake".to_string();
-    std::thread::spawn(move || {
-        let result = app.dialog().file().blocking_save_file();
-        if result.is_none() {
-            return;
+)  {
+        let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+        let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        let html = maxolyzer_guard.cleanup_qc();
+        let encoded_html = urlencoding::encode(&html);
+        let data_url = format!("data:text/html,{}", encoded_html);
+        let url = Url::parse(&data_url).expect("invalid data URL");
+        let option = app.get_webview_window("qc_window");
+        if let Some(window) = option {
+            let _ = window.set_focus();
+        } else {
+            WebviewWindowBuilder::new(
+                &app,
+                "qc_window",
+                WebviewUrl::External(url)
+            )
+            .build()
+            .unwrap();
         }
-        let file_path = result.unwrap();
-        match file_path.as_path() {
-            Some(path) =>  {
-                std::fs::write(path, contents).expect("Failed to write to file");
-            },
-            None => {
-                let _ = app.emit("annots_saved", "failure");
-            }
-        }
-       
-        let _ = app.emit("annots_saved", "OK");
-    });
-    
-  Ok(())
-} */
+}
+
 
