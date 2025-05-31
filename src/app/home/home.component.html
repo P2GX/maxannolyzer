@@ -110,9 +110,7 @@
         <span>False</span>
       </label>
     </div>
-    <p class="text-xs text-gray-500" *ngIf="showAddedTerm">Added annotation: {{ addedTermMessage }}</p>
   </div>
-
   <!-- Right-side buttons -->
   <div class="ml-auto flex space-x-6">
     <button
@@ -129,6 +127,5 @@
     >Cleanup QC issues</button>
   </div>
 </div>
-
-
 </div>
+ <p class="text-xs text-gray-500" *ngIf="showAddedTerm">Added annotation: {{ addedTermMessage }}</p>

@@ -216,7 +216,7 @@ fn get_next_unannotated_hpo(
 
 
 #[tauri::command]
-fn submit_maxo_annotation(
+fn submit_maxo_annotation<R: Runtime>(
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
     app: tauri::AppHandle<R>, 
     hpo_string: String,
@@ -225,8 +225,8 @@ fn submit_maxo_annotation(
 ) -> Result<(),String> {
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
-        let _ = maxolyzer_guard.submit_maxo_annotation(hpo_string, maxo_string, relation)?;
-        app.emit("added_term", format!("{hpo_str}:{relation}:{maxo_string}"));
+        let _ = maxolyzer_guard.submit_maxo_annotation(hpo_string.clone(), maxo_string.clone(), relation.clone())?;
+        app.emit("added_term", format!("{hpo_string}:{relation}:{maxo_string}"));
         Ok(())
 }
 

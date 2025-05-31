@@ -287,7 +287,7 @@ pub fn emit_settings_data_internal(
         maxolyzer.hpo_n_terms(),
         maxolyzer.maxo_version(),
         maxolyzer.maxo_n_terms(),
-        maxolyzer.maxo_n_diagnostic_terms(),
+        maxolyzer.maxo_n_terms(),
         maxolyzer.n_annotations()
     );
 
