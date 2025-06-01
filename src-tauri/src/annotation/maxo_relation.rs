@@ -10,8 +10,7 @@ pub enum MaxoRelation {
 
 
 impl MaxoRelation {
- pub fn from_string(s: &str) -> Result<Self, String> {
-    println!("Maxo relation from string {s}");
+    pub fn from_string(s: &str) -> Result<Self, String> {
         match s {
             "is_observable_through" => Ok(MaxoRelation::Observable),
             "is_prenatally_observable_through" => Ok(MaxoRelation::PrenatallyObservable),

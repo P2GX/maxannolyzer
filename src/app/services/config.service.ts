@@ -58,6 +58,18 @@ export class ConfigService {
     }
   }
 
+  async set_not_annotated_hpo(hpoString: string): Promise<void> {
+    console.log("Skipping (cannot annotate):", hpoString);
+    try {
+      const result = await invoke<string>("set_not_annotated_hpo", {
+        hpoString,
+      });
+      console.log("Successfully set not-annotated");
+    } catch (error) {
+      console.error('Error submitting annotation:', error);
+    }
+  }
+
 
   async doQc(): Promise<String> {
     return await invoke<String>("do_annotation_qc");

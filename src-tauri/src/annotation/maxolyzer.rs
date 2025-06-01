@@ -1,4 +1,4 @@
-use std::{collections::HashMap, str::FromStr, sync::Arc};
+use std::{cmp::max, collections::{HashMap, HashSet}, str::FromStr, sync::Arc};
 
 use ontolius::{common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{csr::FullCsrOntology, HierarchyWalks, OntologyTerms}, term::MinimalTerm, TermId};
 use tauri_plugin_fs::FilePath;
@@ -6,23 +6,35 @@ use tauri_plugin_fs::FilePath;
 use super::{annotation_qc::AnnotationQc, maxo_annotation_container::MaxoAnnotationContainer, maxo_relation::MaxoRelation};
 
 
-
+/// Main structure to contain information about annotating HPO terms to MAxO "diagnostic" terms
 #[derive(Default)]
 pub struct Maxolyzer {
+    settings: Settings,
     hpo: Option<Arc<FullCsrOntology>>,
     maxo: Option<Arc<FullCsrOntology>>,
     annotation_container: Option<MaxoAnnotationContainer>,
     hpo_auto_complete: Vec<String>,
     maxo_auto_complete: Vec<String>,
     /// Number of annotations at start of session or at the last save operation
-    n_existing_annots: usize
+    n_existing_annots: usize,
+    /// Set of terms we cannot annotate for now because the MAxO term is lacking
+    not_annotatable_hpo_id_map: HashMap<String, String>
 }
 
 
 impl Maxolyzer {
     pub fn new() -> Self {
+        let settings = Settings::default();
+        let non_annotate = settings.get_omitted_map();
         Self {
-            ..Default::default()
+            settings: settings,
+            hpo: None,
+            maxo: None,
+            annotation_container: None,
+            hpo_auto_complete: vec![],
+            maxo_auto_complete: vec![],
+            n_existing_annots: 0,
+            not_annotatable_hpo_id_map: non_annotate
         }
     }
 
@@ -62,7 +74,6 @@ impl Maxolyzer {
                         None => { eprintln!("Could not retrieve term for {}", tid); }
                     }
                 }
-                println!("Initialized HPO autocomplete with {} terms from Phenotypic abnormality", self.hpo_auto_complete.len());
             },
             None => { eprintln!("Could not init HPO - should never happen")},
         }
@@ -78,13 +89,11 @@ impl Maxolyzer {
                         Some(term) => {
                             let label = term.name();
                             let ac_string = format!("{tid} - {label}");
-                            println!("{}", ac_string);
                             self.maxo_auto_complete.push(ac_string); 
                         },
                         None => { eprintln!("Could not retrieve term for {}", tid); }
                     }
                 }
-                println!("Initialized MAxO autocomplete with {} terms from diagnostic procedure", self.maxo_auto_complete.len());
             },
             None => { eprintln!("Could not init MAxO - should never happen")},
         }
@@ -142,7 +151,7 @@ impl Maxolyzer {
                 match &self.hpo {
                     Some(hpo) => {
                         let hpo_clone = hpo.clone();
-                        return container.get_next_unannotated_hpo(hpo_clone);
+                        return container.get_next_unannotated_hpo(hpo_clone, &self.not_annotatable_hpo_id_map);
                     } 
                     None => return Err(format!("HPO not initialized")),
                 }
@@ -163,16 +172,10 @@ impl Maxolyzer {
         relation: String,
         include_descendants: bool
     ) -> Result<(i32,i32), String> {
-        let hpo_parts: Vec<&str> = hpo_string.splitn(2, '-').map(|s| s.trim()).collect();
-        let maxo_parts: Vec<&str> = maxo_string.splitn(2, '-').map(|s| s.trim()).collect();
+        let hpo_dto = TermDto::from_string(hpo_string)?;
+        let hpo_id = TermId::from_str(&hpo_dto.primary_tid).map_err(|e|e.to_string())?;
+        let maxo_dto= TermDto::from_string(maxo_string)?;
         let maxo_relation = MaxoRelation::from_string(&relation)?;
-
-        if hpo_parts.len() != 2 {
-            return Err(format!("Malformed HPO string: {}", hpo_string));
-        }
-        if maxo_parts.len() != 2 {
-            return Err(format!("Malformed maxo string: {}", maxo_string));
-        }
         let orcid = self.get_orcid();
         let container = match &mut self.annotation_container {
             Some(container) => container,
@@ -183,12 +186,7 @@ impl Maxolyzer {
             None => return Err("HPO not initialized".to_string()),
         };
         let mut hpo_dto_list: Vec<TermDto> = Vec::new();
-        let hpo_id = TermId::from_str(hpo_parts[0]).map_err(|e|e.to_string())?;
-        let hpo_label = hpo_parts[1];
-        let maxo_id = TermId::from_str(maxo_parts[0]).map_err(|e|e.to_string())?;
-        let maxo_label = maxo_parts[1];
-        let maxo_dto = TermDto::new(&maxo_id, maxo_label);
-        hpo_dto_list.push(TermDto::new(&hpo_id, hpo_label));
+        hpo_dto_list.push(hpo_dto);
         if include_descendants {
             for tid in hpo_clone.iter_descendant_ids(&hpo_id) {
                 match hpo_clone.term_by_id(tid) {
@@ -293,12 +291,23 @@ impl Maxolyzer {
             Err(e) => { return format!("<h2>Error with cleanup qc</h><p>{e}</p>"); },
         };
     }
+
+    /// Add this term to the list of terms that we  cannot currently annotated 
+    /// because (for instance) we need to create a new MAxO term.
+    pub fn set_not_annotated(&mut self, hpo_string: String) {
+        let hpo_dto = match TermDto::from_string(hpo_string) {
+            Ok(dto) => dto,
+            Err(_) => return (),
+        };
+        self.not_annotatable_hpo_id_map.insert(hpo_dto.primary_tid, hpo_dto.label);
+        let _ = self.settings.write_omitted_map(&self.not_annotatable_hpo_id_map);
+    }
     
 }
 
 
 use tauri::{AppHandle, Emitter};
-use crate::dto::{term_dto::TermDto, SettingsDto}; 
+use crate::{dto::{term_dto::TermDto, SettingsDto}, settings::settings::Settings}; 
 use std::sync::Mutex;
 
 pub fn emit_settings_data_internal(

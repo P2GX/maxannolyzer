@@ -22,6 +22,7 @@ export interface TableRow {
 })
 export class HomeComponent implements OnInit, OnDestroy {
 
+
   constructor(private ngZone: NgZone, private configService: ConfigService) {}
 
   @ViewChild(MaxoAutocompleteComponent) maxo_component!: MaxoAutocompleteComponent;
@@ -119,11 +120,36 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.selectedMaxoTerm = '';
       });
     });
+    listen('clear_gui', (event) => {
+      this.ngZone.run(() => {
+        let what_to_clear = String(event.payload);
+        if (what_to_clear == "hpo&maxo") {
+          this.clearHpo();
+          this.clearMaxo();
+        }
+      });
+
+    });
     this.unlisten = await listen('updateTable', (event) => {
       console.log('Event received:', event);
       if (event.payload && typeof event.payload === 'object') {
         this.updateTable(event.payload as any);
       }
+    });
+  }
+  clearMaxo() {
+    this.ngZone.run(() => {
+      this.maxo_component.clearInput();
+      this.maxoMessage = '';
+      this.selectedMaxoTerm = '';
+    });
+  }
+  clearHpo() {
+    this.ngZone.run(() => {
+      this.hpo_component.clearInput();
+      this.hpoInputString = '';
+      this.selectedHpoTerm = '';
+      this.hpoMessage = '';
     });
   }
   
@@ -198,17 +224,26 @@ export class HomeComponent implements OnInit, OnDestroy {
     try {
       console.log("Getting next unannotated HPO");
       this.hpo_component.clearInput();
-      this.configService.getNextUnannotatedHpo().then(next_hpo => {
+      const next_hpo = await this.configService.getNextUnannotatedHpo();
+      this.ngZone.run(() => {
         this.hpoInputString = next_hpo.toString();
         this.selectedHpoTerm = this.hpoInputString;
+        console.log("Got next HPO:", this.hpoInputString);
       });
     } catch (error) {
-      console.error("Failed to Getting next unannotated HPO", error);
-      this.hpoMessage = "Error Getting next unannotated HPO";
-      this.hpoInputString = '';
+      this.ngZone.run(() => {
+        console.error("Failed to Getting next unannotated HPO", error);
+        this.hpoMessage = "Error Getting next unannotated HPO";
+        this.hpoInputString = '';
+      });
     } finally {
       this.configService.updateAnnotationStats();
     }
+  }
+
+  /* Skip an HPO term that we cannot now annotate - we need a new MAXO term for instance. */
+  skipHpo() {
+    this.configService.set_not_annotated_hpo(this.selectedHpoTerm);
   }
 
   cleanupQc() {

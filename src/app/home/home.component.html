@@ -31,7 +31,7 @@
         >
           Load Annots
         </button>
-        <span class="text-xs text-gray-500">{{ annotsLoaded }}</span>
+        <span class="text-xs text-gray-500">{{ annotsMessage }}</span>
       </div>
     </div>
   </div>
@@ -61,20 +61,25 @@
 <p class="text-xs">Selected MAxO Term: {{ selectedMaxoTerm }}</p>
 <div class="mt-4 space-y-4 px-4">
   <!-- First Line: Button -->
-  <div>
+  <div class="flex space-x-4">
     <button (click)="getNextUnannotated()"
       class="px-4 py-2 bg-green-600 text-white rounded text-sm">Get Next Unannotated HPO</button>
+       <button (click)="skipHpo()"
+      class="px-4 py-2 bg-red-200 rounded text-sm">
+      Skip HPO
+    </button>
   </div>
 
   <div class="flex items-center space-x-6 text-sm">
 
   <div class="flex items-center space-x-6 text-sm w-full">
   <!-- Left-side content -->
-  <div class="flex items-center space-x-6">
+  <div class="flex items-center space-x-8">
     <button (click)="submitAnnotation()"
       class="px-4 py-2 bg-purple-600 text-white rounded text-sm">
       Submit
     </button>
+   
 
     <div class="flex space-x-4 items-center">
       <span>Relation:</span>

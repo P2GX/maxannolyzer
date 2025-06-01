@@ -7,7 +7,7 @@ use crate::dto::term_dto::TermDto;
 
 use super::maxo_annotation::MaxoAnnotation;
 use super::maxo_relation::MaxoRelation;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -74,7 +74,6 @@ impl MaxoAnnotationContainer {
             .lines()
             .collect::<Result<Vec<String>, _>>()
             .map_err(|e| format!("Failed to read lines: {}", e))?;
-        println!("MaxoAnnotationContainer::init_from_path got {} lines", lines.len());
         Self::new(&lines, path)  
     }
 
@@ -86,8 +85,11 @@ impl MaxoAnnotationContainer {
         self.annotation_set.len()
     }
 
-    pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>) -> Result<String, String> {
+    pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>, cannot_annote: &HashMap<String,String>) -> Result<String, String> {
         for term_id in hpo.iter_descendant_ids(&PHENOTYPIC_ABNORMALITY) {
+            if cannot_annote.contains_key(&term_id.to_string()) {
+                continue;
+            }
             if ! self.hpo_id_annotated_set.contains(term_id) {
                 match hpo.term_by_id(term_id) {
                     Some(term) => {

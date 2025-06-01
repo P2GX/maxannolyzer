@@ -2,6 +2,7 @@
 pub mod annotation;
 pub mod dto;
 pub mod ontology;
+pub mod settings;
 
 use std::{ sync::{Arc, Mutex}};
 use annotation::maxolyzer::{Maxolyzer};
@@ -35,6 +36,7 @@ pub fn run() {
             do_annotation_qc,
             save_annotations,
             cleanup_qc,
+            set_not_annotated_hpo,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -119,7 +121,6 @@ async fn load_annots(
                 if result.is_err() {
                     app.emit("loadedAnnots", "failure").unwrap();
                 }
-                let n_annots = maxolyzer.n_annotations();
                 app.emit("loadedAnnots", "success").unwrap();  
             },
             None => {
@@ -164,7 +165,6 @@ fn get_hpo_autocomplete_terms(
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let terms = maxolyzer_guard.get_hpo_autocomplete();
-        println!("query: {}", query);
         terms
             .into_iter()
             .filter(|t| t.to_lowercase().contains(&query.to_lowercase()))
@@ -181,7 +181,6 @@ fn get_maxo_autocomplete_terms(
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let terms = maxolyzer_guard.get_maxo_autocomplete();
-        println!("query: {}", query);
         terms
             .into_iter()
             .filter(|t| t.to_lowercase().contains(&query.to_lowercase()))
@@ -301,3 +300,16 @@ fn cleanup_qc<R: Runtime>(
 }
 
 
+
+
+#[tauri::command]
+fn set_not_annotated_hpo<R: Runtime>(
+    app: tauri::AppHandle<R>, 
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
+    hpo_string: String,
+)  {
+        let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+        let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        maxolyzer_guard.set_not_annotated(hpo_string);
+        let _ = app.emit("clear_gui", "hpo&maxo");
+}
