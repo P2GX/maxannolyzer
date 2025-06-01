@@ -14,7 +14,8 @@ pub struct Maxolyzer {
     annotation_container: Option<MaxoAnnotationContainer>,
     hpo_auto_complete: Vec<String>,
     maxo_auto_complete: Vec<String>,
-    annotation_auto_complete: Vec<String>
+    /// Number of annotations at start of session or at the last save operation
+    n_existing_annots: usize
 }
 
 
@@ -38,6 +39,7 @@ impl Maxolyzer {
     pub fn load_annots(&mut self, file: FilePath ) -> Result<(), String> {
         let path = file.as_path().ok_or("No file selected")?;
         let maxo_annot_cont = MaxoAnnotationContainer::init_from_path(path)?;
+        self.n_existing_annots = maxo_annot_cont.annotation_count();
         self.annotation_container = Some(maxo_annot_cont);
         Ok(())
     }
@@ -48,7 +50,6 @@ impl Maxolyzer {
         // let phenotypic_abnormality: TermId = "HP:0000118".parse().unwrap();
         match &self.hpo {
             Some(hpo) => {
-               
                 self.hpo_auto_complete.clear();
                 for tid in  hpo.iter_descendant_ids(&PHENOTYPIC_ABNORMALITY) {
                     match hpo.term_by_id(tid) {
@@ -60,7 +61,6 @@ impl Maxolyzer {
                         },
                         None => { eprintln!("Could not retrieve term for {}", tid); }
                     }
-                   
                 }
                 println!("Initialized HPO autocomplete with {} terms from Phenotypic abnormality", self.hpo_auto_complete.len());
             },
@@ -79,8 +79,7 @@ impl Maxolyzer {
                             let label = term.name();
                             let ac_string = format!("{tid} - {label}");
                             println!("{}", ac_string);
-                            self.maxo_auto_complete.push(ac_string);
-                            
+                            self.maxo_auto_complete.push(ac_string); 
                         },
                         None => { eprintln!("Could not retrieve term for {}", tid); }
                     }
@@ -209,11 +208,13 @@ impl Maxolyzer {
         Ok((annotations_added, annotations_tried))
     }
 
-    pub fn save_annotations(&self) -> Result<(), String> {
+    pub fn save_annotations(&self) -> Result<usize, String> {
         match &self.annotation_container {
             Some(container) => {
+                let n_total_annots = container.annotation_count();
+                let n_new_annots = n_total_annots - self.n_existing_annots;
                 container.write_to_file().map_err(|e| e.to_string())?;
-                Ok(())
+                Ok(n_new_annots)
             }
             None => Err(format!("Annotations not initialized")),
         }

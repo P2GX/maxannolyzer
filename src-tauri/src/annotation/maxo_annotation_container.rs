@@ -18,7 +18,7 @@ use std::io::{Write, BufWriter};
 
 pub struct MaxoAnnotationContainer {
     annotation_set: HashSet<MaxoAnnotation>,
-    hpo_id_set: HashSet<TermId>,
+    hpo_id_annotated_set: HashSet<TermId>,
     path: PathBuf,
     header_lines: Vec<String>
 }
@@ -59,7 +59,7 @@ impl MaxoAnnotationContainer {
         }
         Ok(Self { 
             annotation_set: annot_set,
-            hpo_id_set: hpo_id_set,
+            hpo_id_annotated_set: hpo_id_set,
             path: path.to_path_buf(),
             header_lines: headers
         })
@@ -79,7 +79,7 @@ impl MaxoAnnotationContainer {
     }
 
     pub fn annotated_hpo_count(&self) -> usize {
-        return self.hpo_id_set.len();
+        return self.hpo_id_annotated_set.len();
     }
 
     pub fn annotation_count(&self) -> usize {
@@ -88,11 +88,11 @@ impl MaxoAnnotationContainer {
 
     pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>) -> Result<String, String> {
         for term_id in hpo.iter_descendant_ids(&PHENOTYPIC_ABNORMALITY) {
-            if ! self.hpo_id_set.contains(term_id) {
+            if ! self.hpo_id_annotated_set.contains(term_id) {
                 match hpo.term_by_id(term_id) {
                     Some(term) => {
                         let name = term.name();
-                        let hpo_string = format!("{} - {}", term_id.to_string(), term.name());
+                        let hpo_string = format!("{} - {}", term_id.to_string(), name);
                         return Ok(hpo_string);
                     },
                     None => return Err(format!("Could not find term for {term_id}")),
@@ -118,13 +118,7 @@ impl MaxoAnnotationContainer {
             }
             let hpo_id = hpo_id.unwrap();
             self.annotation_set.insert(annot);
-            let was_removed = self.hpo_id_set.remove(&hpo_id); // We are done with annotating this HPO term
-            if ! was_removed {
-                println!("[WARNING] could not remove from hpo id set size {}: '{}'", self.hpo_id_set.len(), &hpo_id);
-                for hpo_id in &self.hpo_id_set {
-                println!("HPO ID SET '{}'", hpo_id);
-                }
-            }
+            self.hpo_id_annotated_set.insert(hpo_id); // We are done with annotating this HPO term
             1
         }
     

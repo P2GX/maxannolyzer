@@ -101,7 +101,6 @@ async fn load_maxo(
             }
         };
     });
-
     Ok(())
 }
 
@@ -121,8 +120,7 @@ async fn load_annots(
                     app.emit("loadedAnnots", "failure").unwrap();
                 }
                 let n_annots = maxolyzer.n_annotations();
-                let message = format!("Loaded {n_annots} HPO/MAxO annotations");
-                app.emit("loadedAnnots", message).unwrap();  
+                app.emit("loadedAnnots", "success").unwrap();  
             },
             None => {
                 app.emit("loadedAnnots", "failure").unwrap();
@@ -154,8 +152,7 @@ async fn open_settings_window<R: Runtime>(app: tauri::AppHandle<R>) -> Result<()
             .unwrap();
         }
     });
-
-  Ok(())
+    Ok(())
 }
 
 /// This function supplies the autocompletion candidates for angular for the HPO
@@ -266,12 +263,16 @@ fn do_annotation_qc<R: Runtime>(
 
 
 #[tauri::command]
-fn save_annotations(
+fn save_annotations<R: Runtime>(
+    app: tauri::AppHandle<R>, 
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
 ) -> Result<(), String> {
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
-        maxolyzer_guard.save_annotations()
+        let n_new_annots = maxolyzer_guard.save_annotations()?;
+        let _ = app.emit("added_term", format!("Saved {n_new_annots} new annotations."));
+
+        Ok(())
 }
 
 #[tauri::command]
