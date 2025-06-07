@@ -125,19 +125,17 @@ impl MaxoAnnotation {
 impl Eq for MaxoAnnotation {}
 
 impl PartialOrd for MaxoAnnotation {
-    /// Sort based on HPO id. If we have multiple items for the HPO id, sort based on maxo id
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(
-            self.hpo_id.cmp(&other.hpo_id)
-            .then(self.maxo_id.cmp(&other.maxo_id))
-        )
+        Some(self.cmp(other)) 
     }
 }
 
 impl Ord for MaxoAnnotation {
+     /// Sort based on HPO id. If we have multiple items for the HPO id, sort based on maxo id, then on the relation
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         self.hpo_id.cmp(&other.hpo_id)
             .then(self.maxo_id.cmp(&other.maxo_id))
+            .then(self.relation.cmp(&other.relation))
     }
 }
 

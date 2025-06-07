@@ -230,6 +230,7 @@ fn submit_maxo_annotation<R: Runtime>(
         } else {
             let _ = app.emit("added_term", format!("{hpo_string}:{relation}:{maxo_string}"));
         }
+        let _ = app.emit("clear_gui", "descendants");
         Ok(())
 }
 

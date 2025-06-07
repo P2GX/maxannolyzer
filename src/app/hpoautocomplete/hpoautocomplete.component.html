@@ -1,11 +1,11 @@
-<mat-card class="p-4">
+<mat-card class="p-1 pb-0 mb-0">
   <mat-card-title>HPO Term Search</mat-card-title>
-  <mat-form-field class="w-full" appearance="outline">
+  <mat-form-field class="w-full mb-[-1rem]" appearance="outline">
     <input type="text"
-           placeholder="Search HPO term"
-           matInput
-           [formControl]="control"
-           [matAutocomplete]="auto">
+      placeholder="Search HPO term"
+      matInput
+      [formControl]="control"
+      [matAutocomplete]="auto">
     <mat-autocomplete #auto="matAutocomplete">
       <mat-option *ngFor="let option of options" [value]="option">
         {{ option }}

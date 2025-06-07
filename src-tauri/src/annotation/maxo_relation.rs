@@ -38,3 +38,25 @@ impl fmt::Display for MaxoRelation {
 }
 
 
+
+// Implement ordering traits to define sorting order
+impl PartialOrd for MaxoRelation {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for MaxoRelation {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        // Define the order you want, for example:
+        // Observable < PrenatallyObservable
+        match (self, other) {
+            (MaxoRelation::Observable, MaxoRelation::Observable) => std::cmp::Ordering::Equal,
+            (MaxoRelation::Observable, MaxoRelation::PrenatallyObservable) => std::cmp::Ordering::Less,
+            (MaxoRelation::PrenatallyObservable, MaxoRelation::Observable) => std::cmp::Ordering::Greater,
+            (MaxoRelation::PrenatallyObservable, MaxoRelation::PrenatallyObservable) => std::cmp::Ordering::Equal,
+        }
+    }
+}
+
+

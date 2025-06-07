@@ -45,8 +45,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   unlisten: UnlistenFn | undefined;
 
   hpoInputString: string = '';
-
-  selectedRelation: string =  "is_observable_through"; 
+  readonly default_relation: string = "is_observable_through";
+  selectedRelation: string =  this.default_relation; 
   // for the radio button, controls whether we also add annotations for the descendants of an HPO term
   includeDescendants: boolean= false;
 
@@ -126,6 +126,9 @@ export class HomeComponent implements OnInit, OnDestroy {
         if (what_to_clear == "hpo&maxo") {
           this.clearHpo();
           this.clearMaxo();
+        } else if (what_to_clear == "descendants") {
+          this.clearDescendants();
+          this.clearPrenatal();
         }
       });
 
@@ -151,6 +154,18 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.selectedHpoTerm = '';
       this.hpoMessage = '';
     });
+  }
+
+  clearDescendants() {
+    this.ngZone.run(() => {
+      this.includeDescendants = false;
+    });
+  }
+
+  clearPrenatal() {
+    this.ngZone.run(() => {
+      this.selectedRelation = this.default_relation;
+    })
   }
   
 

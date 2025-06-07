@@ -24,6 +24,7 @@
           "src/assets"
         ],
         "styles": [
+          "src/styles.scss",
           "@angular/material/prebuilt-themes/indigo-pink.css"
         ]
       },
@@ -37,8 +38,8 @@
             },
             {
               "type": "anyComponentStyle",
-              "maximumWarning": "2kb",
-              "maximumError": "4kb"
+              "maximumWarning": "6kb",
+              "maximumError": "10kb"
             }
           ],
           "outputHashing": "all"
