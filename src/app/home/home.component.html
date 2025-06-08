@@ -73,6 +73,14 @@
       class="px-4 py-2 bg-red-200 rounded text-sm">
       Skip HPO
     </button>
+    <button (click)="useLastMAxO()"
+      class="px-4 py-2 bg-orange-200 rounded text-sm">
+      Use last MAxO
+    </button>
+    <button (click)="setClinicalAssessmentMAxO()"
+      class="px-4 py-2 bg-green-100 rounded text-sm">
+      clinical assessment
+    </button>
   </div>
 
   <div class="flex items-center space-x-6 text-sm">
@@ -137,4 +145,4 @@
   </div>
 </div>
 </div>
-<p class="text-xs text-gray-500" *ngIf="showAddedTerm">Added annotation: {{ addedTermMessage }}</p>
+<p class="text-xs text-gray-500" *ngIf="showAddedTerm">Added annotation:&nbsp; {{ addedTermMessage }}</p>

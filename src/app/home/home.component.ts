@@ -23,6 +23,7 @@ export interface TableRow {
 export class HomeComponent implements OnInit, OnDestroy {
 
 
+
   constructor(private ngZone: NgZone, private configService: ConfigService) {}
 
   @ViewChild(MaxoAutocompleteComponent) maxo_component!: MaxoAutocompleteComponent;
@@ -36,6 +37,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   annotsMessage: string = "not initialized";
   addedTermMessage: string = '';
   showAddedTerm: boolean = false;
+  lastMaxoTerm: string = '';
 
   selectedHpoTerm: string = "";
   selectedMaxoTerm: string = "";
@@ -71,30 +73,30 @@ export class HomeComponent implements OnInit, OnDestroy {
     listen('loadedHPO', (event) => {
       this.ngZone.run(() => {
         console.log('Received event:', event.payload);
-        if (event.payload === "success") {
-          this.hpoLoaded = true;
-          this.hpoMessage = "loaded";
-          this.configService.updateAnnotationStats();
+        if (event.payload === "failure") {
+          this.hpoLoaded = false;
+          this.hpoMessage = "Could not load HPO";
         } else if (event.payload == "loading") {
           this.hpoMessage = "loading ...";
         } else {
-          this.hpoLoaded = false;
-          this.hpoMessage = "Could not load HPO";
+          this.hpoLoaded = true;
+          this.hpoMessage = event.payload as string;
+          this.configService.updateAnnotationStats();
         }
       });
     });
     listen('loadedMAxO', (event) => {
       this.ngZone.run(() => {
         console.log('Received event:', event.payload);
-        if (event.payload === "success") {
-          this.maxoLoaded = true;
-          this.maxoMessage = "loaded";
-          this.configService.updateAnnotationStats();
+        if (event.payload === "failure") {
+          this.maxoLoaded = false;
+          this.maxoMessage = "Could not load HPO";
         } else if (event.payload == "loading") {
           this.maxoMessage = "loading ...";
         } else {
-          this.maxoLoaded = false;
-          this.maxoMessage = "Could not load HPO";
+          this.maxoLoaded = true;
+          this.maxoMessage = event.payload as string;
+          this.configService.updateAnnotationStats();
         }
       });
     });
@@ -109,7 +111,7 @@ export class HomeComponent implements OnInit, OnDestroy {
           this.annotsMessage = "loading ...";
         } else {
           this.annotsLoaded = false;
-          this.annotsMessage = "Could not load HPO";
+          this.annotsMessage = "Could not load annotations";
         }
       });
     });
@@ -223,6 +225,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     console.log("submitAnnotation", this.selectedHpoTerm,  this.selectedMaxoTerm, this.selectedRelation);
     try {
       this.configService.submitAnnotation(this.selectedHpoTerm,  this.selectedMaxoTerm, this.selectedRelation, this.includeDescendants);
+      this.lastMaxoTerm = this.selectedMaxoTerm;
       //this.selectedMaxoTerm = '';
       this.maxo_component.clearInput();
     } catch (error) {
@@ -263,6 +266,21 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   cleanupQc() {
     this.configService.cleanupQc();
+  }
+
+  useLastMAxO() {
+    this.ngZone.run(() => {
+      console.log("Use last maxo: ", this.lastMaxoTerm);
+      this.maxo_component.control.setValue(this.lastMaxoTerm);
+    });
+  }
+
+  setClinicalAssessmentMAxO() {
+    this.ngZone.run(() => {
+      console.log("Use last maxo: ", this.lastMaxoTerm);
+      const clinicalAssessment = "clinical assessment"
+      this.maxo_component.control.setValue(clinicalAssessment);
+    });
   }
 
 }

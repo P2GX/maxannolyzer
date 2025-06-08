@@ -7,6 +7,7 @@ pub mod settings;
 use std::{ sync::{Arc, Mutex}};
 use annotation::maxolyzer::{Maxolyzer};
 
+use ontolius::ontology::MetadataAware;
 use ontology::ontology_loader;
 use tauri::{Emitter, Manager, Runtime, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri::State;
@@ -43,7 +44,7 @@ pub fn run() {
 }
 
 
-
+/// Load the HPO from hp.json
 #[tauri::command]
 async fn load_hpo(
     app: AppHandle,
@@ -57,9 +58,10 @@ async fn load_hpo(
                 match ontology_loader::load_ontology(file) {
                     Ok(ontology) => {
                         let hpo_arc = Arc::new(ontology);
-                        let mut guard = maxolyzer_arc.lock().unwrap(); // Lock INSIDE the thread
+                        let mut guard = maxolyzer_arc.lock().unwrap(); 
+                        let hpo_v = hpo_arc.version().to_string();
                         guard.set_hpo(hpo_arc);
-                        let _ = app.emit("loadedHPO", "success");
+                        let _ = app.emit("loadedHPO", hpo_v);
                     },
                     Err(_) => {
                         let _ = app.emit("loadedHPO", "failure");
@@ -71,12 +73,11 @@ async fn load_hpo(
             }
         }
     });
-
     Ok(())
 }
 
 
-
+/// Load MAxO from maxo.json
 #[tauri::command]
 async fn load_maxo(
     app: AppHandle,
@@ -90,13 +91,13 @@ async fn load_maxo(
                 match ontology_loader::load_ontology(file) {
                     Ok(ontology) => {
                         let maxo_arc = Arc::new(ontology);
-                        let mut guard = maxolyzer_arc.lock().unwrap(); // Lock INSIDE the thread
+                        let mut guard = maxolyzer_arc.lock().unwrap(); 
+                        let maxo_v = maxo_arc.version().to_string();
                         guard.set_maxo(maxo_arc);
-                        app.emit("loadedMAxO", "success").unwrap();  
+                        app.emit("loadedMAxO", maxo_v).unwrap();  
                     },
                     Err(_) => { app.emit("loadedMAxO", "failure").unwrap(); },
                 }
-                
             },
             None => {
                 app.emit("loadedMAxO", "failure").unwrap();

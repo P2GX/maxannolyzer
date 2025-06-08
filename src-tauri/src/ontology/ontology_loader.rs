@@ -1,5 +1,3 @@
-use std::fs::File;
-
 use ontolius::{io::OntologyLoaderBuilder, ontology::csr::FullCsrOntology};
 use tauri_plugin_fs::FilePath;
 
