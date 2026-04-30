@@ -1,20 +1,16 @@
 import { bootstrapApplication } from "@angular/platform-browser";
-import { provideRouter } from '@angular/router';
+import { provideRouter, withHashLocation } from '@angular/router';
 import { importProvidersFrom } from '@angular/core';
 import { AppComponent } from "./app/app.component";
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatButtonModule } from '@angular/material/button';
-import { ReactiveFormsModule } from '@angular/forms';  // <-- Import this
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';  // <-- Import this
+import { routes } from "./app/app.routes";
+import { CommonModule, HashLocationStrategy, LocationStrategy } from "@angular/common";
 
 
 bootstrapApplication(AppComponent, {
   providers: [
-    importProvidersFrom(
-      BrowserAnimationsModule,
-      MatMenuModule,
-      MatButtonModule,
-      ReactiveFormsModule,
-    ),
-  ],
+    importProvidersFrom(CommonModule, ReactiveFormsModule, FormsModule),
+    provideRouter(routes, withHashLocation()),
+    { provide: LocationStrategy, useClass: HashLocationStrategy },
+  ]
 }).catch(err => console.error(err));

@@ -1,0 +1,254 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+.app-shell {
+  --titlebar-height: 2.0rem;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* ======================================================= */
+/* Custom title bar                                         */
+/* ======================================================= */
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--titlebar-height);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.titlebar-controls {
+  display: flex;
+  height: 100%;
+}
+
+.titlebar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-primary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.titlebar-btn mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+}
+
+.titlebar-btn:hover {
+  background-color: rgba(0, 55, 84, 0.08);
+  color: var(--md-sys-color-primary);
+}
+
+.titlebar-btn--close:hover {
+  background-color: rgba(234, 84, 81, 0.12);
+  color: #ea5451;
+}
+
+/* ======================================================= */
+
+.sidenav-container {
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.sidenav {
+  background-color: var(--md-sys-color-primary);
+  overflow-x: hidden;
+  overflow-y: hidden;
+  width: 16rem;
+  transition: width 0.2s ease !important;
+}
+
+.sidenav-header {
+  padding: 1rem;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary); /* Reusing white from style.css */
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 2px 4px var(--shadow-header); /* Reusing shadow from style.css */
+  overflow: hidden;
+}
+
+.logo-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap; /* Prevents wrapping during collapse */
+}
+
+.logo-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.sidenav-header h2 {
+  margin: 0;
+  font-weight: 300;
+  font-size: var(--font-highlight);
+}
+
+.nav-item {
+  margin: 4px 8px;
+  border-radius: 0.5rem;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+  color: var(--md-sys-color-on-primary);
+  white-space: nowrap; /* Prevents wrapping during collapse */
+  overflow: hidden;
+}
+
+.nav-item:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  transform: translateX(0.2em);
+}
+
+.nav-item mat-icon {
+  color: var(--md-sys-color-primary-container);
+  margin-right: 12px;
+  font-size: 20px;
+  align-content: center;
+}
+
+.nav-item span[matListItemTitle] {
+  color: var(--md-sys-color-on-primary);
+  font-weight: 200;
+}
+
+.nav-item.active-link {
+  background: var(--md-sys-color-primary-hover);
+  border-radius: 0.5rem;
+  transform: translateX(0.2em);
+  color: var(--md-sys-color-on-primary); /* Reusing white */
+  transition: background-color 0.6s ease, transform 0.6s ease;
+}
+
+.mdc-list {
+  padding: 0.5em;
+}
+
+a.nav-item {
+  width: auto;
+  border-radius: 0.5rem;
+}
+
+/* ==================================================== */
+/* Mini-sidebar state when class 'collapsed' is applied */
+/* ==================================================== */
+
+.sidenav.collapsed {
+  width: 4.5rem !important;
+}
+
+/* Hide text and logo inside the sidebar when collapsed */
+.sidenav.collapsed .logo-title,
+.sidenav.collapsed span[matListItemTitle] {
+  display: none !important;
+}
+
+/* Center elements in the collapsed sidebar */
+.sidenav.collapsed .sidenav-header {
+  padding: 1rem 0;
+  justify-content: center;
+}
+
+.sidenav.collapsed .nav-item {
+  width: 3.5rem;
+  margin: 4px auto;
+  padding: 0;
+  justify-content: center;
+}
+
+.sidenav.collapsed .nav-item mat-icon {
+  margin-right: 0;
+}
+
+/* ==================================================== */
+
+.main-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-button {
+  color: var(--md-sys-color-on-primary);
+}
+
+::ng-deep.mat-drawer-inner-container {
+  overflow: hidden !important;
+  max-width: 100%;
+}
+
+.content {
+  flex: 1;
+  background-color: var(--md-sys-color-background);
+  container-type: inline-size;
+  overflow-x: hidden;
+  height: 100%;
+  /* Padding removed to allow content to naturally hit the top of the viewport */
+  padding-top: var(--titlebar-height);
+}
+
+
+
+::ng-deep h1 {
+  margin: 1rem;
+  font-size: var(--font-display);
+  font-weight: 400;
+  color: var(--md-sys-color-primary);
+}
+
+::ng-deep .page-header {
+  display: flex;
+  flex-direction: column;
+  padding: 0 5vw 0rem 5vw;
+  box-shadow: 0 2px 4px var(--shadow-header);
+  margin-bottom: 1rem;
+  background-color: var(--md-sys-color-on-primary);
+}
+
+::ng-deep h1.page-title {
+  margin-bottom: 1rem;
+}
+
+.mat-divider {
+  margin: 1rem 0.5rem;
+  color: var(--md-sys-color-primary);
+  font-size: var(--font-standard)
+}
+
+::ng-deep.mat-mdc-button .mat-mdc-button-persistent-ripple::before {
+  color: var(--md-sys-color-on-primary);
+}
+
+::ng-deep.mat-snack-bar-container.mat-snack-bar-container-animations-enabled {
+  background-color: var(--md-sys-color-on-primary) !important;
+  opacity: 0.95 !important;
+}
+
+::ng-deep.mat-snack-bar-container-animations-enabled {
+  background-color: var(--md-sys-color-on-primary) !important;
+  opacity: 0.95 !important;
+  box-shadow: rgba(0, 0, 0, 0.1) 0px 0.13rem 0.3rem;
+}

@@ -1,27 +1,28 @@
 import { Component, signal } from '@angular/core';
-import { RouterOutlet, RouterModule } from '@angular/router';
+import { RouterOutlet, RouterModule, ActivatedRoute } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatListModule, MatDivider } from '@angular/material/list';
+import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
 @Component({
-  selector: 'app-root',
+  selector: 'app-base',
   standalone: true,
   imports: [
-    RouterOutlet,
     RouterModule,
     MatSidenavModule,
     MatListModule,
     MatIconModule,
     MatButtonModule,
-    MatDivider
   ],
-  templateUrl: './base.html',
-  styleUrl: './base.scss'
+  templateUrl: './base.component.html',
+  styleUrl: './base.component.scss'
 })
 export class BaseComponent {
+    constructor() {
+        console.log('BASE COMPONENT CREATED');
+    }
   isCollapsed = signal(false);
 
   toggleMenu(): void {

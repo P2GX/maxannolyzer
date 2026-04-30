@@ -1,6 +1,6 @@
 {
   "name": "maxannolyzer",
-  "version": "0.2.6",
+  "version": "0.3.2",
   "scripts": {
     "ng": "ng",
     "start": "nx serve",
@@ -10,7 +10,6 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/animations": "^21.2.0",
     "@angular/cdk": "^21.2.0",
     "@angular/common": "^21.2.0",
     "@angular/compiler": "^21.2.0",

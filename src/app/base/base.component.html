@@ -2,7 +2,7 @@
 
     <!-- Custom title bar (replaces native OS decorations) -->
     <div class="titlebar" (mousedown)="startDrag($event)">
-<div class="titlebar-controls" (mousedown)="$event.stopPropagation()">
+        <div class="titlebar-controls" (mousedown)="$event.stopPropagation()">
             <button class="titlebar-btn" (click)="minimizeWindow()" aria-label="Minimize">
                 <mat-icon>remove</mat-icon>
             </button>
@@ -30,14 +30,19 @@
                 </button>
 
                 <div class="logo-title">
-                    <img src="assets/icons/ontology.svg" alt="onto" class="logo-icon" />
-                    <h2>Ontologizer</h2>
+                    <img src="assets/maxolyzer-icon.svg" alt="onto" class="logo-icon" />
+                    <h2>Maxo Annolyzer</h2>
                 </div>
             </div>
 
             <!-- Navigation Menu -->
             <mat-nav-list>
-                <a mat-list-item routerLink="/files" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }"
+                  <a mat-list-item routerLink="/start" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }"
+                   class="nav-item">
+                    <mat-icon matListItemIcon>upload_file</mat-icon>
+                    <span matListItemTitle>Start</span>
+                </a>
+              <!--      <a mat-list-item routerLink="/files" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }"
                    class="nav-item">
                     <mat-icon matListItemIcon>upload_file</mat-icon>
                     <span matListItemTitle>Files</span>
@@ -64,7 +69,7 @@
                    class="nav-item">
                     <mat-icon matListItemIcon>contact_mail</mat-icon>
                     <span matListItemTitle>Contact</span>
-                </a>
+                </a> -->
             </mat-nav-list>
 
         </mat-sidenav>
