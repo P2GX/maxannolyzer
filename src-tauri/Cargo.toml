@@ -1,6 +1,6 @@
 [package]
 name = "maxannolyzer"
-version = "0.2.6"
+version = "0.3.1"
 description = "App to support curation of MAxO/HPO Diagnostic annotations"
 authors = ["Peter Robinson"]
 edition = "2021"
@@ -15,15 +15,15 @@ name = "maxannolyzer_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2.5.6", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["webview-data-url"] }
-tauri-plugin-opener = "2.2.7"
-tauri-plugin-dialog = "2"
-serde = { version = "1.0.219", features = ["derive"] }
-serde_json = "1.0.140"
-ontolius = "0.5.3" 
+tauri = { version = "2.10.3", features = ["webview-data-url"] }
+tauri-plugin-opener = "2.5.3"
+tauri-plugin-dialog = "2.7.0"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+ontolius = "0.7.2" 
 dirs = "6.0"
 rfd = "0.15.3"
 tauri-plugin-fs = "2"

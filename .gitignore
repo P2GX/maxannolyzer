@@ -2,3 +2,11 @@ node_modules
 .vscode
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
+
+.claude/worktrees
+.nx/polygraph
+.nx/self-healing
+src-tauri/Cargo.lock
+.angular/
+.nx/
+dist/
