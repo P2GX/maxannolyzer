@@ -2,6 +2,19 @@
   <h1>Welcome to Maxo Annolyzer</h1>
   <p class="subtitle">Follow these steps to begin your analysis:</p>
 
+
+  <div class="instruction-card">
+    <mat-icon>info</mat-icon>
+    <div class="text">
+      <h3>Set Biocurator (ORCID) identifier</h3>
+       <button (click)="setBiocuratorOrcid()" 
+                class="orcid-btn">
+                    <mat-icon class="scale-75">account_circle</mat-icon>
+                    {{ biocuratorOrcid() || 'Set ORCID' }}
+            </button>
+    </div>
+  </div>
+
   <div class="instruction-card">
     <mat-icon>info</mat-icon>
     <div class="text">

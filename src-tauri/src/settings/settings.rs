@@ -150,6 +150,12 @@ impl Settings {
         Ok(())
     }
 
+    pub fn save_biocurator_orcid(&mut self, orcid: String) -> Result<(), String> {
+        self.orcid_id = Some(orcid);
+        self.save_settings()?;
+        Ok(())
+    } 
+
 
     /// Returns the path of the HPO Curator directory/settings file
     fn settings_file_path() -> Result<PathBuf, String> {

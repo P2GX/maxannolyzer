@@ -39,6 +39,7 @@ pub fn run() {
             load_maxo,
             load_annots,
             save_annotations,
+            save_biocurator_orcid,
             set_not_annotated_hpo,
             submit_maxo_annotation,
             update_descriptive_stats,
@@ -158,6 +159,17 @@ async fn get_all_settings(singleton: State<'_, Arc<Mutex<Maxolyzer>>>)
     let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
     Ok(maxolyzer_guard.get_all_settings()?)
 }
+
+#[tauri::command]
+async fn save_biocurator_orcid(singleton: State<'_, Arc<Mutex<Maxolyzer>>>, orcid: String) 
+    -> Result<(), String> {
+        let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+        let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        maxolyzer_guard.save_biocurator_orcid(orcid)?;
+
+        Ok(())
+}
+
 
 /// This function supplies the autocompletion candidates for angular for the HPO
 /// The JavaScript ensures that query is at least 3 letters

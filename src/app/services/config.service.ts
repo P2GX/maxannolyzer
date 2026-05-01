@@ -1,8 +1,9 @@
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { invoke } from "@tauri-apps/api/core";
 import { MaxoAnnotation } from '../models/model';
 import { AppSettings, QcReportEntry } from '../models/settings-dto';
 import { TableRow } from '../files/files.component';
+import { NotificationService } from './notification.service';
 
 @Injectable({
   providedIn: 'root'
@@ -12,9 +13,9 @@ export class ConfigService {
   hpoMessage = signal("not initialized");
   maxoMessage = signal("not initialized");
   annotsMessage = signal("not initialized");
-   tableData = signal<TableRow[]>([]);
- 
-  constructor() {}
+  orcidId = signal("");
+  tableData = signal<TableRow[]>([]);
+  notificationService = inject(NotificationService);
 
   async selectHpJsonFile(): Promise<string | null> {
     return await invoke<string | null>('select_hp_json_download_path');
@@ -40,7 +41,18 @@ export class ConfigService {
     await invoke<void>('load_hpo');
   }
 
-
+    async saveCurrentOrcid(orcid: string): Promise<null> {
+      try {
+        await invoke<null>('save_biocurator_orcid',{  orcid  });
+        this.orcidId.set(orcid);
+      } catch (err) {
+        this.  notificationService.showError(`Could not set ORCID: ${err}.`);
+        this.orcidId.set('');
+      } finally {
+        return null;
+      }
+     
+  }
 
   async hpoInitialized(): Promise<boolean > {
     return await invoke<boolean>("hpo_initialized");

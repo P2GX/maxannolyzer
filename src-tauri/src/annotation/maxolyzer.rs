@@ -179,6 +179,10 @@ impl Maxolyzer {
         self.settings.get_all_settings()
     }
 
+    pub fn save_biocurator_orcid(&mut self, orcid: String) -> Result<(), String> {
+        self.settings.save_biocurator_orcid(orcid)
+    } 
+
     pub fn submit_maxo_annotation(
         &mut self,
         hpo_string: String,
