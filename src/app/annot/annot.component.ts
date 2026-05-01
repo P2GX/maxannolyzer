@@ -22,6 +22,7 @@ export interface TableRow {
 })
 export class AnnotComponent implements OnInit, OnDestroy {
 
+
   constructor(private ngZone: NgZone, private configService: ConfigService) {}
 
   @ViewChild(MaxoAutocompleteComponent) maxo_component!: MaxoAutocompleteComponent;
@@ -33,7 +34,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
   showAddedTerm: boolean = false;
   lastMaxoTerm: string = '';
 
-  selectedHpoTerm = signal("");
+  selectedHpoTerm = signal<string|null>(null);
   selectedMaxoTerm = signal("");
 
   tableData: TableRow[] = [];
@@ -104,13 +105,18 @@ export class AnnotComponent implements OnInit, OnDestroy {
   }
 
   onSelectedHpo($event: string) {
-    this.hpoInputString.set($event)
+    this.selectedHpoTerm.set($event);
   }
+
+  resetHpo() {
+    this.selectedHpoTerm.set(null);
+}
+
   clearHpo() {
     this.ngZone.run(() => {
       this.hpo_component.clearInput();
       this.hpoInputString.set('');
-      this.selectedHpoTerm.set('');;
+       this.selectedHpoTerm.set(null);
     });
   }
 
@@ -146,8 +152,13 @@ export class AnnotComponent implements OnInit, OnDestroy {
 
   submitAnnotation() {
     console.log("submitAnnotation", this.selectedHpoTerm(),  this.selectedMaxoTerm(), this.selectedRelation);
+    const hpoTerm = this.selectedHpoTerm();
+    if (!hpoTerm) {
+      this.notificationService.showError("Cannot submit annotation with null HPO term");
+      return;
+    }
     try {
-      this.configService.submitAnnotation(this.selectedHpoTerm(),  this.selectedMaxoTerm(), this.selectedRelation, this.includeDescendants);
+      this.configService.submitAnnotation(hpoTerm,  this.selectedMaxoTerm(), this.selectedRelation, this.includeDescendants);
       this.lastMaxoTerm = this.selectedMaxoTerm();
       this.selectedMaxoTerm.set('');
       this.maxo_component.clearInput();
@@ -180,7 +191,12 @@ export class AnnotComponent implements OnInit, OnDestroy {
 
   /* Skip an HPO term that we cannot now annotate - we need a new MAXO term for instance. */
   skipHpo() {
-    this.configService.set_not_annotated_hpo(this.selectedHpoTerm());
+    const hpoTerm = this.selectedHpoTerm();
+    if (! hpoTerm) {
+      this.notificationService.showError("Attempt to skip null HPO term");
+      return;
+    }
+    this.configService.set_not_annotated_hpo(hpoTerm);
   }
 
   cleanupQc() {
