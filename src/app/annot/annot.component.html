@@ -11,7 +11,7 @@
   } @else {
     <div class="autocomplete-wrapper">
       <app-hpoautocomplete
-        [inputString]="hpoInputString()"
+        [(value)]="hpoInputString"
         (selected)="onSelectedHpo($event)"
       ></app-hpoautocomplete>
       <p class="helper-text">Selected HPO Term: {{ selectedHpoTerm() }}</p>
