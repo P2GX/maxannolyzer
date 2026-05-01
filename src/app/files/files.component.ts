@@ -1,4 +1,4 @@
-import { Component, OnInit, NgZone, OnDestroy } from '@angular/core';
+import { Component, OnInit, NgZone, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
@@ -17,9 +17,9 @@ export interface TableRow {
   styleUrl: './files.component.scss'
 })
 export class FilesComponent implements OnInit, OnDestroy {
-  hpoMessage: string = "not initialized";
-  maxoMessage: string = "not initialized";
-  annotsMessage: string = "not initialized";
+  hpoMessage = signal("not initialized");
+  maxoMessage = signal("not initialized");
+  annotsMessage  = signal("not initialized");
   tableData: TableRow[] = [];
   
   private unlisteners: UnlistenFn[] = [];
@@ -27,33 +27,26 @@ export class FilesComponent implements OnInit, OnDestroy {
   constructor(private ngZone: NgZone, private configService: ConfigService) {}
 
   async ngOnInit() {
-    // 1. Listen for HPO status
     this.unlisteners.push(await listen('loadedHPO', (event) => {
       this.ngZone.run(() => {
-        this.hpoMessage = this.formatMessage(event.payload, "HPO");
+        this.hpoMessage.set(this.formatMessage(event.payload, "HPO"));
         this.configService.updateAnnotationStats();
       });
     }));
-
-    // 2. Listen for MAxO status
     this.unlisteners.push(await listen('loadedMAxO', (event) => {
       this.ngZone.run(() => {
-        this.maxoMessage = this.formatMessage(event.payload, "MAxO");
+
+        this.maxoMessage.set(this.formatMessage(event.payload, "MAxO"));
         this.configService.updateAnnotationStats();
       });
     }));
-
-    // 3. Listen for Annotation status
     this.unlisteners.push(await listen('loadedAnnots', (event) => {
       this.ngZone.run(() => {
-        if (event.payload === "success") this.annotsMessage = "loaded";
-        else if (event.payload === "loading") this.annotsMessage = "loading...";
-        else this.annotsMessage = "Error loading annotations";
+        console.log("got annotate event", event);
+        this.annotsMessage.set(this.formatMessage(event.payload, "MAxO annotations"));
         this.configService.updateAnnotationStats();
       });
     }));
-
-    // 4. Listen for Table Updates
     this.unlisteners.push(await listen('updateTable', (event) => {
       this.ngZone.run(() => {
         if (event.payload && Array.isArray(event.payload)) {
@@ -72,9 +65,41 @@ export class FilesComponent implements OnInit, OnDestroy {
     return payload as string;
   }
 
-  async loadHpo() { await invoke("load_hpo"); }
-  async loadMaxo() { await invoke("load_maxo"); }
-  async loadAnnots() { await invoke("load_annots"); }
+  async loadHpo() {
+    try {
+      await this.configService.loadHpo();
+    } catch (error) {
+      console.error("Failed to call load_hpo:", error);
+      this.hpoMessage.set("Error calling load_hpo");
+    }  finally {
+      this.configService.updateAnnotationStats();
+    }
+  }
+  
+ 
+
+  async loadMaxo() {
+    try {
+      await this.configService.loadMaxo();
+    } catch (error) {
+      console.error("Failed to call load_maxo:", error);
+      this.maxoMessage.set("Error calling load_maxo");
+    } finally {
+      this.configService.updateAnnotationStats();
+    }
+  }
+
+  async loadMaxoDiagnosticAnnots() {
+    try {
+      console.log("Loading MAxO annotations")
+      await invoke("load_annots");
+    } catch (error) {
+      console.error("Failed to call load_annots:", error);
+      this.annotsMessage.set("Error calling load_annots");
+    } finally {
+      this.configService.updateAnnotationStats();
+    }
+  }
 
   ngOnDestroy() {
     this.unlisteners.forEach(fn => fn());

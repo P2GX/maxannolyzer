@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, OnInit, output, Output } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, switchMap, startWith, of } from 'rxjs';
 import { invoke } from '@tauri-apps/api/core';
@@ -14,7 +14,6 @@ import { MatCardModule } from '@angular/material/card';
   standalone: true,
   templateUrl: './maxoautocomplete.component.html',
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
@@ -27,16 +26,14 @@ export class MaxoAutocompleteComponent implements OnInit {
   control = new FormControl('');
   options: string[] = [];
 
-  @Output() selected = new EventEmitter<string>();
+  selected = output<string>();
 
   ngOnInit(): void {
     this.control.valueChanges.pipe(
       startWith(''),
       debounceTime(300),
       switchMap((value) => {
-        console.log('Typed value:', value);
         if (typeof value === 'string' && value.length > 3) {
-
           return invoke<string[]>('get_maxo_autocomplete_terms', { query: value });
         }
         return of([]);
@@ -45,8 +42,8 @@ export class MaxoAutocompleteComponent implements OnInit {
       this.options = suggestions;
     });
 
-    // 2. Detect valid HPO term selection and send it to backend
-    // 
+  
+    // Detect valid MAxO term selection and send it to backend
     this.control.valueChanges.subscribe(value => {
       if (typeof value === 'string' && this.options.includes(value)) {
         const match = value.match(/^(MAXO:\d+)/);
@@ -54,7 +51,6 @@ export class MaxoAutocompleteComponent implements OnInit {
           const maxoId = match[1];
           this.selected.emit(value); 
           invoke('set_selected_maxo_term', { maxoTerm: maxoId })
-            .then(() => console.log('Selected MAxO term sent:', maxoId))
             .catch(console.error);
         }
       }

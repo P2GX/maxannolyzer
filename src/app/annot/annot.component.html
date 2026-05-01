@@ -1,0 +1,96 @@
+<h1 class="text-2xl font-semibold p-4">MAxAnnoLyzer</h1>
+
+<div class="space-y-1">
+  <app-hpoautocomplete
+    [inputString]="hpoInputString()"
+    (selected)="onSelectedHpo($event)"
+  ></app-hpoautocomplete>
+  <p class="text-xs">Selected HPO Term: {{ selectedHpoTerm() }}</p>
+</div>
+
+<app-maxoautocomplete (selected)="selectedMaxoTerm.set($event)"></app-maxoautocomplete>
+<p class="text-xs">Selected MAxO Term: {{ selectedMaxoTerm() }}</p>
+
+<div class="mt-4 space-y-4 px-4">
+
+  <!-- Row 1: Navigation buttons -->
+  <div class="flex space-x-4">
+    <button (click)="getNextUnannotated()"
+      class="px-4 py-2 bg-green-600 text-white rounded text-sm">
+      Get Next Unannotated HPO
+    </button>
+    <button (click)="skipHpo()"
+      class="px-4 py-2 bg-red-200 rounded text-sm">
+      Skip HPO
+    </button>
+    <button (click)="useLastMAxO()"
+      class="px-4 py-2 bg-orange-200 rounded text-sm">
+      Use last MAxO
+    </button>
+    <button (click)="setClinicalAssessmentMAxO()"
+      class="px-4 py-2 bg-green-100 rounded text-sm">
+      Clinical Assessment
+    </button>
+  </div>
+
+  <!-- Row 2: Submit + options + action buttons -->
+  <div class="flex items-center space-x-8 text-sm w-full">
+
+    <!-- Left side -->
+    <div class="flex items-center space-x-8">
+      <button (click)="submitAnnotation()"
+        class="px-4 py-2 bg-purple-600 text-white rounded text-sm">
+        Submit
+      </button>
+
+      <div class="flex space-x-4 items-center">
+        <span>Relation:</span>
+        @for (option of relationOptions; track option.value) {
+          <label class="flex items-center space-x-1">
+            <input
+              type="radio"
+              name="relation"
+              [value]="option.value"
+              [(ngModel)]="selectedRelation"
+            />
+            <span>{{ option.label }}</span>
+          </label>
+        }
+      </div>
+
+      <div class="flex space-x-4 items-center">
+        <span class="text-red-500">Include HPO descendants:</span>
+        <label class="flex items-center space-x-1">
+          <input type="radio" name="includeDescendants" [value]="true" [(ngModel)]="includeDescendants" />
+          <span>Yes</span>
+        </label>
+        <label class="flex items-center space-x-1">
+          <input type="radio" name="includeDescendants" [value]="false" [(ngModel)]="includeDescendants" />
+          <span>No</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Right side -->
+    <div class="ml-auto flex space-x-4">
+      <button (click)="runQc()"
+        class="px-4 py-2 bg-blue-500 text-white rounded text-sm">
+        Show QC
+      </button>
+      <button (click)="saveAnnotation()"
+        class="px-4 py-2 bg-green-600 text-white rounded text-sm">
+        Save
+      </button>
+      <button (click)="cleanupQc()"
+        class="px-4 py-2 bg-red-600 text-white rounded text-sm">
+        Cleanup QC
+      </button>
+    </div>
+
+  </div>
+
+  @if (showAddedTerm) {
+    <p class="text-xs text-gray-500">Added annotation: {{ addedTermMessage }}</p>
+  }
+
+</div>

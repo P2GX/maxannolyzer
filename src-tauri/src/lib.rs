@@ -83,24 +83,34 @@ async fn load_maxo(
     app: AppHandle,
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
 ) -> Result<(), String> {
-    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+    let maxolyzer_arc = Arc::clone(&*singleton);
+    
+    // Grab the window handle before moving into the thread
+    let window = app.get_webview_window("main").ok_or("Main window not found")?;
+
     std::thread::spawn(move || {
         match app.dialog().file().blocking_pick_file() {
             Some(file) => {
-                app.emit("loadedMAxO", "loading").unwrap();  
+                // Use the window handle to emit
+                let _ = window.emit("loadedMAxO", "loading"); 
+                
                 match ontology_loader::load_ontology(file) {
                     Ok(ontology) => {
                         let maxo_arc = Arc::new(ontology);
-                        let mut guard = maxolyzer_arc.lock().unwrap(); 
                         let maxo_v = maxo_arc.version().to_string();
+                        
+                        let mut guard = maxolyzer_arc.lock().unwrap(); 
                         guard.set_maxo(maxo_arc);
-                        app.emit("loadedMAxO", maxo_v).unwrap();  
+                        
+                        let _ = window.emit("loadedMAxO", maxo_v);
                     },
-                    Err(_) => { app.emit("loadedMAxO", "failure").unwrap(); },
+                    Err(_) => { 
+                        let _ = window.emit("loadedMAxO", "failure"); 
+                    },
                 }
             },
             None => {
-                app.emit("loadedMAxO", "failure").unwrap();
+                let _ = window.emit("loadedMAxO", "failure");
             }
         };
     });
@@ -142,7 +152,7 @@ async fn open_settings_window<R: Runtime>(app: tauri::AppHandle<R>) -> Result<()
     std::thread::spawn(move || {
         let opt = app.get_webview_window("settings_window");
         if let Some(window) = opt {
-            window.set_focus();
+            let _ = window.set_focus();
         } else {
             tauri::WebviewWindowBuilder::new(
                 &app,
@@ -166,6 +176,7 @@ fn get_hpo_autocomplete_terms(
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let terms = maxolyzer_guard.get_hpo_autocomplete();
+        println!("get_hpo_autocomplete_terms {}", query);
         terms
             .into_iter()
             .filter(|t| t.to_lowercase().contains(&query.to_lowercase()))

@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { StartComponent } from './start/start.component';
 import { BaseComponent } from './base/base.component';
 import { FilesComponent } from './files/files.component';
+import { AnnotComponent } from './annot/annot.component';
 
 
 export const routes: Routes = [
@@ -9,14 +10,9 @@ export const routes: Routes = [
     path: '',
     component: BaseComponent,
     children: [
-      {
-        path: 'start',
-        component: StartComponent
-      },
-      {
-        path: 'files',
-        component: FilesComponent
-      },
+      { path: 'start', component: StartComponent },
+      { path: 'files', component: FilesComponent },
+      { path: 'annot', component: AnnotComponent },
       {
         path: '', // Default child route (when you are just at /)
         redirectTo: 'start',

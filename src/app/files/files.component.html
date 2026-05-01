@@ -11,7 +11,7 @@
         <button (click)="loadHpo()" class="btn btn-primary">
           Load HPO
         </button>
-        <span class="status-text">{{ hpoMessage }}</span>
+        <span class="status-text">{{ hpoMessage() }}</span>
       </div>
 
       <!-- MAxO -->
@@ -19,15 +19,15 @@
         <button (click)="loadMaxo()" class="btn btn-primary">
           Load MAxO
         </button>
-        <span class="status-text">{{ maxoMessage }}</span>
+        <span class="status-text">{{ maxoMessage() }}</span>
       </div>
 
       <!-- Annotations -->
       <div class="load-section">
-        <button (click)="loadAnnots()" class="btn btn-accent">
+        <button (click)="loadMaxoDiagnosticAnnots()" class="btn btn-accent">
           Load Annotations
         </button>
-        <span class="status-text">{{ annotsMessage }}</span>
+        <span class="status-text">{{ annotsMessage() }}</span>
       </div>
     </div>
   </aside>

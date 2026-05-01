@@ -24,6 +24,13 @@ export class ConfigService {
     return await invoke<string | string>("get_hp_json_path");
   }
 
+  async loadMaxo(): Promise<void> {
+    await invoke<void>('load_maxo');
+  }
+
+   async loadHpo(): Promise<void> {
+    await invoke<void>('load_hpo');
+  }
 
 
 

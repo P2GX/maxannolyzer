@@ -1,0 +1,200 @@
+import { Component, OnInit, NgZone, OnDestroy, ViewChild, signal, inject } from '@angular/core';
+import { HpoAutocompleteComponent } from '../hpoautocomplete/hpoautocomplete.component';
+import { CommonModule } from '@angular/common';
+import { listen, UnlistenFn } from "@tauri-apps/api/event";
+import { MaxoAutocompleteComponent } from "../maxoautocomplete/maxoautocomplete.component";
+import { ConfigService } from '../services/config.service';
+import { FormsModule } from '@angular/forms';
+import { NotificationService } from '../services/notification.service';
+
+
+export interface TableRow {
+  col1: string;
+  col2: string;
+}
+
+@Component({
+  selector: 'app-annot',
+  standalone: true,
+  imports: [HpoAutocompleteComponent, MaxoAutocompleteComponent, CommonModule, FormsModule],
+  templateUrl: './annot.component.html',
+  styleUrl: './annot.component.scss'
+})
+export class AnnotComponent implements OnInit, OnDestroy {
+
+  constructor(private ngZone: NgZone, private configService: ConfigService) {}
+
+  @ViewChild(MaxoAutocompleteComponent) maxo_component!: MaxoAutocompleteComponent;
+  @ViewChild(HpoAutocompleteComponent) hpo_component!: HpoAutocompleteComponent;
+  notificationService = inject(NotificationService)
+
+
+  addedTermMessage: string = '';
+  showAddedTerm: boolean = false;
+  lastMaxoTerm: string = '';
+
+  selectedHpoTerm = signal("");
+  selectedMaxoTerm = signal("");
+
+  tableData: TableRow[] = [];
+  
+  unlisten: UnlistenFn | undefined;
+
+  hpoInputString = signal('');
+  readonly default_relation: string = "is_observable_through";
+  selectedRelation: string =  this.default_relation; 
+  // for the radio button, controls whether we also add annotations for the descendants of an HPO term
+  includeDescendants: boolean= false;
+
+  relationOptions: { label: string; value: string }[] = [
+    { label: 'Observable', value: 'is_observable_through' },
+    { label: 'Prenatal', value: 'is_prenatally_observable_through' },
+  ];
+
+  saveAnnotation() {
+    this.configService.saveAnnotations();
+    this.notificationService.showSuccess("Saved annotations");
+  }
+
+  async runQc(): Promise<void> {
+    console.log("Opening QC window...");
+    try{
+        const message = await this.configService.doQc();
+        this.notificationService.showSuccess(`${message}`);
+    } catch(error) {
+      this.notificationService.showError(`${error}`);
+    }
+  }
+
+
+  async ngOnInit() {
+    listen('added_term', (event) => {
+      this.ngZone.run(() => {
+        this.addedTermMessage = String(event.payload);
+        this.showAddedTerm = true;
+        this.selectedMaxoTerm.set('');
+      });
+    });
+    listen('clear_gui', (event) => {
+      this.ngZone.run(() => {
+        let what_to_clear = String(event.payload);
+        if (what_to_clear == "hpo&maxo") {
+          this.clearHpo();
+          this.clearMaxo();
+        } else if (what_to_clear == "descendants") {
+          this.clearDescendants();
+          this.clearPrenatal();
+        }
+      });
+
+    });
+    this.unlisten = await listen('updateTable', (event) => {
+      console.log('Event received:', event);
+      if (event.payload && typeof event.payload === 'object') {
+        this.updateTable(event.payload as any);
+      }
+    });
+  }
+
+  clearMaxo() {
+    this.ngZone.run(() => {
+      this.maxo_component.clearInput();
+      this.selectedMaxoTerm.set('');;
+    });
+  }
+
+  onSelectedHpo($event: string) {
+    this.hpoInputString.set($event)
+  }
+  clearHpo() {
+    this.ngZone.run(() => {
+      this.hpo_component.clearInput();
+      this.hpoInputString.set('');
+      this.selectedHpoTerm.set('');;
+    });
+  }
+
+  clearDescendants() {
+    this.ngZone.run(() => {
+      this.includeDescendants = false;
+    });
+  }
+
+  clearPrenatal() {
+    this.ngZone.run(() => {
+      this.selectedRelation = this.default_relation;
+    })
+  }
+  
+
+
+  updateTable(data: string[][]) {
+    if (
+      Array.isArray(data) &&
+      data.every(row => Array.isArray(row) && row.length === 2)
+    ) {
+      this.tableData = data.map(([col1, col2]) => ({ col1, col2 }));
+    } else {
+      console.warn('Invalid table data:', data);
+      this.tableData = [];
+    }
+  }
+
+  ngOnDestroy() {
+    if (this.unlisten) this.unlisten();
+  }
+
+  submitAnnotation() {
+    console.log("submitAnnotation", this.selectedHpoTerm(),  this.selectedMaxoTerm(), this.selectedRelation);
+    try {
+      this.configService.submitAnnotation(this.selectedHpoTerm(),  this.selectedMaxoTerm(), this.selectedRelation, this.includeDescendants);
+      this.lastMaxoTerm = this.selectedMaxoTerm();
+      this.selectedMaxoTerm.set('');
+      this.maxo_component.clearInput();
+    } catch (error) {
+      this.notificationService.showError(`Failed to submit annotation: ${error}.`);
+    } finally {
+      this.configService.updateAnnotationStats();
+    }
+  }
+
+
+
+  async getNextUnannotated() {
+    try {
+      console.log("Getting next unannotated HPO");
+      this.hpo_component.clearInput();
+      const next_hpo = await this.configService.getNextUnannotatedHpo();
+      this.ngZone.run(() => {
+        this.hpoInputString.set(next_hpo.toString());
+        this.selectedHpoTerm.set(this.hpoInputString());
+      });
+    } catch (error) {
+        this.notificationService.showError(`Failed to Getting next unannotated HPO ${error}.`);
+        this.hpoInputString.set('');
+   
+    } finally {
+      this.configService.updateAnnotationStats();
+    }
+  }
+
+  /* Skip an HPO term that we cannot now annotate - we need a new MAXO term for instance. */
+  skipHpo() {
+    this.configService.set_not_annotated_hpo(this.selectedHpoTerm());
+  }
+
+  cleanupQc() {
+    this.configService.cleanupQc();
+  }
+
+  useLastMAxO() {
+      console.log("Use last maxo: ", this.lastMaxoTerm);
+      this.maxo_component.control.setValue(this.lastMaxoTerm);
+  }
+
+  setClinicalAssessmentMAxO() {
+      const clinicalAssessment = "clinical assessment"
+      this.maxo_component.control.setValue(clinicalAssessment);
+  }
+
+}

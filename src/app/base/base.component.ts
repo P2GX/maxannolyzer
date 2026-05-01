@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { RouterOutlet, RouterModule, ActivatedRoute } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
@@ -21,7 +21,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 })
 export class BaseComponent {
     constructor() {
-        console.log('BASE COMPONENT CREATED');
+       
     }
   isCollapsed = signal(false);
 
