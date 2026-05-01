@@ -18,6 +18,55 @@
     </div>
   }
 
+  <div class="annotation-results">
+    @if (isSearching()) {
+      <p class="helper-text">Loading annotations...</p>
+    } @else if (hpoAnnotations().length > 0) {
+        <div class="table-container">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>HPO ID</th>
+        <th>HPO Label</th>
+        <th>Relation</th>
+        <th>MAxO ID</th>
+        <th>MAxO Label</th>
+        <th>Creator</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (annot of hpoAnnotations(); track $index) {
+        <tr>
+          <td class="mono">{{ annot.hpoId }}</td>
+          <td>{{ annot.hpoLabel }}</td>
+          <td>
+            <span class="badge" [className]="'badge-' + annot.relation">
+              {{ annot.relation }}
+            </span>
+          </td>
+          <td class="mono">{{ annot.maxoId }}</td>
+          <td>{{ annot.maxoLabel }}</td>
+          <td class="text-muted">{{ annot.creatorId }}</td>
+          <td>
+            <button class="btn-icon delete" (click)="deleteAnnotation(annot)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="7" class="empty-state">No annotations found for this term.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+    } @else if (selectedHpoTerm()) {
+      <p class="helper-text">No existing MAxO annotations found for this term.</p>
+    }
+  </div>
+
   <app-maxoautocomplete (selected)="selectedMaxoTerm.set($event)"></app-maxoautocomplete>
   <p class="helper-text">Selected MAxO Term: {{ selectedMaxoTerm() }}</p>
 </div>

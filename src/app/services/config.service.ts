@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { invoke } from "@tauri-apps/api/core";
+import { MaxoAnnotation } from '../models/model';
 
 @Injectable({
   providedIn: 'root'
@@ -89,6 +90,10 @@ export class ConfigService {
 
   async saveAnnotations(): Promise<void> {
     return await invoke<void>("save_annotations");
+  }
+
+  async getAnnotsForHpo(tid: string): Promise<MaxoAnnotation[]> {
+    return await invoke<MaxoAnnotation[]>("get_annots_for_hpo", {tid: tid});
   }
 
 

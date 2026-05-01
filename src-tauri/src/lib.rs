@@ -15,6 +15,8 @@ use tauri_plugin_fs::{init};
 use tauri_plugin_dialog::DialogExt;
 use tauri::AppHandle;
 
+use crate::annotation::{maxo_annotation::MaxoAnnotation};
+
 
 
 
@@ -26,18 +28,19 @@ pub fn run() {
         .plugin(init()) // your custom plugin?
         .manage(Arc::new(Mutex::new(Maxolyzer::new())))
         .invoke_handler(tauri::generate_handler![
+            cleanup_qc,
+            do_annotation_qc,
+            get_annots_for_hpo,
+            get_hpo_autocomplete_terms,
+            get_maxo_autocomplete_terms,
+            get_next_unannotated_hpo,
             load_hpo,
             load_maxo,
             load_annots,
-            get_hpo_autocomplete_terms,
-            get_maxo_autocomplete_terms,
-            update_descriptive_stats,
-            get_next_unannotated_hpo,
-            submit_maxo_annotation,
-            do_annotation_qc,
             save_annotations,
-            cleanup_qc,
             set_not_annotated_hpo,
+            submit_maxo_annotation,
+            update_descriptive_stats,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -276,12 +279,26 @@ fn do_annotation_qc<R: Runtime>(
 
 
 #[tauri::command]
+fn get_annots_for_hpo<R: Runtime>(
+    app: tauri::AppHandle<R>, 
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
+    tid: String
+) -> Result<Vec<MaxoAnnotation>, String> {
+    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); 
+    let maxolyzer = maxolyzer_arc.lock().unwrap();
+    let annots = maxolyzer.get_annots_for_hpo(&tid);
+    Ok(annots)
+}
+
+
+
+#[tauri::command]
 fn save_annotations<R: Runtime>(
     app: tauri::AppHandle<R>, 
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
 ) -> Result<(), String> {
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
-        let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+        let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let n_new_annots = maxolyzer_guard.save_annotations()?;
         let _ = app.emit("added_term", format!("Saved {n_new_annots} new annotations."));
 

@@ -1,8 +1,11 @@
 use std::fmt;
 
+use serde::{Deserialize, Serialize};
 
 
-#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+
+#[derive(Clone, Debug, Deserialize, Serialize, Hash, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub enum MaxoRelation {
     Observable,
     PrenatallyObservable

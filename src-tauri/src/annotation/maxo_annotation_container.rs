@@ -11,7 +11,6 @@ use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::str::FromStr;
 use std::sync::Arc;
 use std::io::{Write, BufWriter};
 
@@ -65,6 +64,14 @@ impl MaxoAnnotationContainer {
         })
     }
 
+    pub fn get_annots_for_hpo(&self, term_id: &str) -> Vec<MaxoAnnotation> {
+        let annots = self.annotation_set.iter()
+            .filter(|a|  a.hpo_id() == term_id)
+            .cloned()
+            .collect();
+        return annots;
+    }
+
 
     pub fn init_from_path(path: &Path) -> Result<MaxoAnnotationContainer, String>
     {
@@ -114,11 +121,7 @@ impl MaxoAnnotationContainer {
             if self.annotation_set.contains(&annot) {
                 return 0;
             }
-            let hpo_id = TermId::from_str(&hpo_dto.primary_tid).map_err(|e|e.to_string());
-            if hpo_id.is_err() {
-                return 0; // should not happen
-            }
-            let hpo_id = hpo_id.unwrap();
+            let hpo_id = hpo_dto.primary_id().clone();
             self.annotation_set.insert(annot);
             self.hpo_id_annotated_set.insert(hpo_id); // We are done with annotating this HPO term
             1

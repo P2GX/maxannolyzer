@@ -13,6 +13,7 @@
 
 use std::{fmt, str::FromStr};
 use ontolius::TermId;
+use serde::{Deserialize, Serialize};
 use crate::dto::term_dto::TermDto;
 
 use super::maxo_relation::MaxoRelation;
@@ -29,7 +30,8 @@ use super::maxo_relation::MaxoRelation;
 /// HP:0020075	Leucine crystalluria	is_observable_through	MAXO:0000143	urine cytology examination	ORCID:0000-0002-0736-9199
 
 
-#[derive(Clone, Debug,  Hash, PartialEq)]
+#[derive(Clone, Debug,  Deserialize, Serialize, Hash, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct MaxoAnnotation {
     hpo_id: String,
     hpo_label: String,
@@ -65,17 +67,16 @@ impl MaxoAnnotation {
 
     pub fn from_dto(hpo_dto: TermDto, maxo_dto: TermDto, relation: MaxoRelation, created_by: &str) -> Self {
         Self { 
-            hpo_id: hpo_dto.primary_tid, 
-            hpo_label: hpo_dto.label, 
+            hpo_id: hpo_dto.tid(), 
+            hpo_label: hpo_dto.label(), 
             relation: relation, 
-            maxo_id: maxo_dto.primary_tid, 
-            maxo_label: maxo_dto.label, 
+            maxo_id: maxo_dto.tid(), 
+            maxo_label: maxo_dto.label(), 
             creator_id: created_by.to_string()
         }
     }
 
     
-
     pub fn to_row(&self) -> Vec<String> {
         let mut items: Vec<String> = Vec::new();
         items.push(self.hpo_id.clone());

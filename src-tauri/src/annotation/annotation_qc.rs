@@ -1,6 +1,6 @@
-use std::{collections::HashSet, ptr::addr_eq, str::FromStr, sync::Arc};
+use std::{collections::HashSet, str::FromStr, sync::Arc};
 
-use ontolius::{common::hpo, ontology::{csr::FullCsrOntology, OntologyTerms}, term::MinimalTerm, TermId};
+use ontolius::{ontology::{csr::FullCsrOntology, OntologyTerms}, term::MinimalTerm, TermId};
 
 use crate::dto::term_dto::TermDto;
 

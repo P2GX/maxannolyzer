@@ -1,4 +1,4 @@
-use std::{cmp::max, collections::{HashMap, HashSet}, str::FromStr, sync::Arc};
+use std::{collections::{HashMap},  sync::Arc};
 
 use ontolius::{common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{csr::FullCsrOntology, HierarchyWalks, OntologyTerms}, term::MinimalTerm, TermId};
 use tauri_plugin_fs::FilePath;
@@ -131,6 +131,13 @@ impl Maxolyzer {
         }
     }
 
+    pub  fn get_annots_for_hpo(&self, term_id: &str) -> Vec<MaxoAnnotation> {
+        match &self.annotation_container {
+            Some(container) => container.get_annots_for_hpo(term_id),
+            None => vec![]
+        }
+    }
+
     /// return a matrix of strings for display in the table on the front end
     pub fn annotation_stats(&self) -> Vec<Vec<String>> {
         let mut rows: Vec<Vec<String>> = Vec::new();
@@ -173,7 +180,7 @@ impl Maxolyzer {
         include_descendants: bool
     ) -> Result<(i32,i32), String> {
         let hpo_dto = TermDto::from_string(hpo_string)?;
-        let hpo_id = TermId::from_str(&hpo_dto.primary_tid).map_err(|e|e.to_string())?;
+        let hpo_id = hpo_dto.primary_id().clone();
         let maxo_dto= TermDto::from_string(maxo_string)?;
         let maxo_relation = MaxoRelation::from_string(&relation)?;
         let orcid = self.get_orcid();
@@ -299,7 +306,7 @@ impl Maxolyzer {
             Ok(dto) => dto,
             Err(_) => return (),
         };
-        self.not_annotatable_hpo_id_map.insert(hpo_dto.primary_tid, hpo_dto.label);
+        self.not_annotatable_hpo_id_map.insert(hpo_dto.tid(), hpo_dto.label());
         let _ = self.settings.write_omitted_map(&self.not_annotatable_hpo_id_map);
     }
     
@@ -307,7 +314,7 @@ impl Maxolyzer {
 
 
 use tauri::{AppHandle, Emitter};
-use crate::{dto::{term_dto::TermDto, SettingsDto}, settings::settings::Settings}; 
+use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, term_dto::TermDto}, settings::settings::Settings}; 
 use std::sync::Mutex;
 
 pub fn emit_settings_data_internal(

@@ -1,4 +1,4 @@
-import { Component, OnInit, NgZone, OnDestroy, ViewChild, signal, inject } from '@angular/core';
+import { Component, OnInit, NgZone, OnDestroy, ViewChild, signal, inject, effect } from '@angular/core';
 import { HpoAutocompleteComponent } from '../hpoautocomplete/hpoautocomplete.component';
 import { CommonModule } from '@angular/common';
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
@@ -6,6 +6,8 @@ import { MaxoAutocompleteComponent } from "../maxoautocomplete/maxoautocomplete.
 import { ConfigService } from '../services/config.service';
 import { FormsModule } from '@angular/forms';
 import { NotificationService } from '../services/notification.service';
+import { MaxoAnnotation } from '../models/model';
+import { MatIconModule } from "@angular/material/icon";
 
 
 export interface TableRow {
@@ -16,14 +18,28 @@ export interface TableRow {
 @Component({
   selector: 'app-annot',
   standalone: true,
-  imports: [HpoAutocompleteComponent, MaxoAutocompleteComponent, CommonModule, FormsModule],
+  imports: [HpoAutocompleteComponent, MaxoAutocompleteComponent, CommonModule, FormsModule, MatIconModule],
   templateUrl: './annot.component.html',
   styleUrl: './annot.component.scss'
 })
 export class AnnotComponent implements OnInit, OnDestroy {
 
 
-  constructor(private ngZone: NgZone, private configService: ConfigService) {}
+  constructor() {
+     effect(() => {
+      const hpo_selection = this.selectedHpoTerm();
+      if (!hpo_selection) {
+        this.hpoAnnotations.set([]);
+        return;
+      }
+     // Assumes format "HP:0001234 - Label"
+      const tid = hpo_selection.split("-")[0].trim();
+      this.fetchAnnotations(tid);
+    })
+  }
+
+  private configService = inject(ConfigService);
+  private ngZone = inject(NgZone);
 
   @ViewChild(MaxoAutocompleteComponent) maxo_component!: MaxoAutocompleteComponent;
   @ViewChild(HpoAutocompleteComponent) hpo_component!: HpoAutocompleteComponent;
@@ -37,7 +53,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
   selectedHpoTerm = signal<string|null>(null);
   selectedMaxoTerm = signal("");
 
-  tableData: TableRow[] = [];
+
   
   unlisten: UnlistenFn | undefined;
 
@@ -89,12 +105,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
       });
 
     });
-    this.unlisten = await listen('updateTable', (event) => {
-      console.log('Event received:', event);
-      if (event.payload && typeof event.payload === 'object') {
-        this.updateTable(event.payload as any);
-      }
-    });
+    
   }
 
   clearMaxo() {
@@ -131,20 +142,32 @@ export class AnnotComponent implements OnInit, OnDestroy {
       this.selectedRelation = this.default_relation;
     })
   }
-  
 
+  hpoAnnotations = signal<MaxoAnnotation[]>([]);
+  isSearching = signal<boolean>(false);
 
-  updateTable(data: string[][]) {
-    if (
-      Array.isArray(data) &&
-      data.every(row => Array.isArray(row) && row.length === 2)
-    ) {
-      this.tableData = data.map(([col1, col2]) => ({ col1, col2 }));
-    } else {
-      console.warn('Invalid table data:', data);
-      this.tableData = [];
+  async fetchAnnotations(tid: string) {
+    if (!tid) return;
+    this.isSearching.set(true);
+    try {
+      const result = await this.configService.getAnnotsForHpo(tid);
+      const currentSelection = this.selectedHpoTerm();
+      if (currentSelection && currentSelection.startsWith(tid)) {
+        this.hpoAnnotations.set(result);
+      }
+    } catch (error) {
+      this.hpoAnnotations.set([]);
+      this.notificationService.showError(`Could not retrieve annotations for ${tid}:${error}.`)
+    } finally {
+      this.isSearching.set(false);
     }
   }
+
+  deleteAnnotation(_t25: MaxoAnnotation) {
+    this.notificationService.showError("Delete annotation not implemented")
+  }
+
+  
 
   ngOnDestroy() {
     if (this.unlisten) this.unlisten();
