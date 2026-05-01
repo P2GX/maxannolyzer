@@ -93,7 +93,11 @@
         <span class="label">Relation:</span>
         @for (option of relationOptions; track option.value) {
           <label class="radio-label">
-            <input type="radio" name="relation" [value]="option.value" [(ngModel)]="selectedRelation" />
+            <input type="radio" 
+                  name="relationGroup" 
+                  [value]="option.value" 
+                  [checked]="selectedRelation() === option.value" 
+                  (change)="selectedRelation.set(option.value)" />
             <span>{{ option.label }}</span>
           </label>
         }
@@ -126,7 +130,4 @@
     </div>
   </div>
 
-  @if (showAddedTerm) {
-    <p class="feedback-text">Added annotation: {{ addedTermMessage }}</p>
-  }
 </div>

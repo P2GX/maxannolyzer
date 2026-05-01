@@ -235,19 +235,22 @@ fn submit_maxo_annotation<R: Runtime>(
     maxo_string: String,
     relation: String,
     include_descendants: bool
-) -> Result<(),String> {
+) -> Result<String,String> {
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let n_added = maxolyzer_guard.submit_maxo_annotation(hpo_string.clone(), maxo_string.clone(), relation.clone(), include_descendants)?;
         let added = n_added.0;
         let tried = n_added.1;
         if added > 1 {
-            let _ = app.emit("added_term", format!("{hpo_string}:{relation}:{maxo_string} (added {added}/{tried} descendants)"));
+            let _ = app.emit("annotAdded", format!("{hpo_string}:{relation}:{maxo_string} (added {added}/{tried} descendants)"));
         } else {
-            let _ = app.emit("added_term", format!("{hpo_string}:{relation}:{maxo_string}"));
+            let _ = app.emit("annotAdded", format!("{hpo_string}:{relation}:{maxo_string}"));
         }
         let _ = app.emit("clear_gui", "descendants");
-        Ok(())
+       // Extract the ID (assuming format "HP:0001234 - Label") or just return the string
+        let hpo_id = hpo_string.split(" - ").next().unwrap_or(&hpo_string).to_string();
+        
+        Ok(hpo_id) // Return the ID to the frontend
 }
 
 

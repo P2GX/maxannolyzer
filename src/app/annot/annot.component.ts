@@ -20,7 +20,7 @@ import { MatIconModule } from "@angular/material/icon";
   styleUrl: './annot.component.scss'
 })
 export class AnnotComponent implements OnInit, OnDestroy {
-
+    private unlisteners: UnlistenFn[] = [];
 
   constructor() {
      effect(() => {
@@ -32,14 +32,13 @@ export class AnnotComponent implements OnInit, OnDestroy {
      // Assumes format "HP:0001234 - Label"
       const tid = hpo_selection.split("-")[0].trim();
       this.fetchAnnotations(tid);
-    })
+    });
   }
 
   private configService = inject(ConfigService);
   notificationService = inject(NotificationService)
 
 
-  addedTermMessage: string = '';
   showAddedTerm: boolean = false;
   lastMaxoTerm: string = '';
 
@@ -54,7 +53,8 @@ export class AnnotComponent implements OnInit, OnDestroy {
   hpoInputString = signal('');
   maxoInputString = signal('');
   readonly default_relation: string = "is_observable_through";
-  selectedRelation: string =  this.default_relation; 
+  readonly prenatal_relation: string = "";
+  selectedRelation = signal(this.default_relation); 
   // for the radio button, controls whether we also add annotations for the descendants of an HPO term
   includeDescendants = signal(false);
 
@@ -80,22 +80,9 @@ export class AnnotComponent implements OnInit, OnDestroy {
 
 
   async ngOnInit() {
-    listen('added_term', (event) => {
-        this.addedTermMessage = String(event.payload);
-        this.showAddedTerm = true;
-        this.selectedMaxoTerm.set('');
-    });
-    listen('clear_gui', (event) => {
-        let what_to_clear = String(event.payload);
-        if (what_to_clear == "hpo&maxo") {
-          this.clearHpo();
-          this.clearMaxo();
-        } else if (what_to_clear == "descendants") {
-          this.clearDescendants();
-          this.clearPrenatal();
-        }
-    });
-    
+     this.unlisteners.push(await listen('annotAdded', (event) => {
+       this.notificationService.showSuccess(String(event.payload));
+    }));
   }
 
   clearMaxo() {
@@ -110,7 +97,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
     console.log("onSelectedMaxo", $event);
     this.selectedMaxoTerm.set($event);
   } 
-  
+
   resetHpo() {
     this.selectedHpoTerm.set('');
 }
@@ -125,7 +112,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
   }
 
   clearPrenatal() {
-      this.selectedRelation = this.default_relation;
+      this.selectedRelation.set(this.default_relation);
   }
 
 
@@ -147,7 +134,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
     }
   }
 
-  deleteAnnotation(_t25: MaxoAnnotation) {
+  deleteAnnotation(annot: MaxoAnnotation) {
     this.notificationService.showError("Delete annotation not implemented")
   }
 
@@ -157,18 +144,26 @@ export class AnnotComponent implements OnInit, OnDestroy {
     if (this.unlisten) this.unlisten();
   }
 
-  submitAnnotation() {
+  async submitAnnotation() {
     console.log(`submitAnnotation HPO=${this.selectedHpoTerm()} maxo=${this.selectedMaxoTerm()} relation=${this.selectedRelation}`);
     const hpoTerm = this.selectedHpoTerm();
     if (!hpoTerm) {
       this.notificationService.showError("Cannot submit annotation with null HPO term");
       return;
     }
+    const maxoTerm = this.selectedMaxoTerm();
+    if (! maxoTerm) {
+      this.notificationService.showError("Cannot submit annotation with empty MAxO term");
+      return;
+    }
     try {
-      this.configService.submitAnnotation(hpoTerm,  this.selectedMaxoTerm(), this.selectedRelation, this.includeDescendants());
+      const hpId = await this.configService.submitAnnotation(hpoTerm,  maxoTerm, this.selectedRelation(), this.includeDescendants());
+      this.selectedHpoTerm.set(hpoTerm);
       this.lastMaxoTerm = this.selectedMaxoTerm();
       this.selectedMaxoTerm.set('');
       this.maxoInputString.set('');
+      this.fetchAnnotations(hpId);
+      this.notificationService.showSuccess("Submitted annotation");
     } catch (error) {
       this.notificationService.showError(`Failed to submit annotation: ${error}.`);
     } finally {
