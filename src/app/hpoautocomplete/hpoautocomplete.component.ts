@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, SimpleChanges, Output, EventEmitter, input, output, effect, model } from '@angular/core';
+import { Component, output, effect, model } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, switchMap, startWith, of, from } from 'rxjs';
 import { invoke } from '@tauri-apps/api/core';
@@ -21,60 +21,39 @@ import { MatCardModule } from '@angular/material/card';
     MatCardModule
   ]
 })
-export class HpoAutocompleteComponent implements OnInit {
+export class HpoAutocompleteComponent {
+  value = model<string>(''); // Two-way signal
+  selected = output<string>();
+  
   control = new FormControl('');
   options: string[] = [];
 
-  inputString = input<string>('');
-  selected = output<string>();
-  // value is a two-way signal
-  value = model<string>('');
-
   constructor() {
-    // 1. When the internal control changes (user types), update the signal
-    this.control.valueChanges.subscribe(val => {
-      this.value.set(val || '');
-    });
+    // Keep the bidirectional sync between signal and control
+    this.control.valueChanges.subscribe(val => this.value.set(val || ''));
 
-    // 2. When the signal changes (parent sets it), update the internal control
     effect(() => {
       const externalValue = this.value();
       if (externalValue !== this.control.value) {
         this.control.setValue(externalValue, { emitEvent: false });
       }
     });
-  }
 
-
-
-  ngOnInit(): void {
+    // Handle the autocomplete logic reactively
     this.control.valueChanges.pipe(
-      startWith(''),
       debounceTime(300),
-      switchMap((value) => {
-        console.log('Typed value:', value);
-        if (typeof value === 'string' && value.length > 2) {
-          return from(invoke<string[]>('get_hpo_autocomplete_terms', { query: value }));
+      switchMap((query) => {
+        if (query && query.length > 2) {
+          return from(invoke<string[]>('get_hpo_autocomplete_terms', { query }));
         }
         return of([]);
       })
-    ).subscribe((suggestions) => {
-      this.options = suggestions;
-    });
-
-    // Detect valid HPO term selection and send it to backend
-    this.control.valueChanges.subscribe(value => {
-      if (typeof value === 'string' && this.options.includes(value)) {
-        const match = value.match(/^(HP:\d{7})/);
-        if (match) {
-          const hpoId = match[1];
-          this.selected.emit(value); 
-        }
-      }
-    });
+    ).subscribe(suggestions => this.options = suggestions);
   }
 
-  clearInput() {
-    this.control.reset();
+  // Called directly from the template when the user clicks an option
+  onOptionSelected(event: any) {
+    const selection = event.option.value;
+    this.selected.emit(selection);
   }
 }

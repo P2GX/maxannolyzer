@@ -1,12 +1,16 @@
-<mat-card class="p-1 pb-1 mb-1">
-  <mat-card-title>MAxO Term Search</mat-card-title>
-  <mat-form-field class="w-full mb-[-1rem]" appearance="outline">
+<mat-card class="search-card">
+  <mat-card-title class="search-title">MAxO Term Search</mat-card-title>
+  <mat-form-field class="search-field" appearance="outline">
     <input type="text"
       placeholder="Search MAxO term"
       matInput
       [formControl]="control"
-      [matAutocomplete]="auto">
-    <mat-autocomplete #auto="matAutocomplete">
+      [matAutocomplete]="auto"
+       spellcheck="false"
+      autocapitalize="none"
+      autocorrect="off"
+      autocomplete="off">
+    <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelected($event)">
       @for (option of options; track option) {
         <mat-option [value]="option">{{ option }}</mat-option>
       }

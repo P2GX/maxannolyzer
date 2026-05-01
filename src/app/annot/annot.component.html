@@ -67,9 +67,13 @@
     }
   </div>
 
-  <app-maxoautocomplete (selected)="selectedMaxoTerm.set($event)"></app-maxoautocomplete>
+  <app-maxoautocomplete 
+  [(value)]="maxoInputString"
+  (selected)="onSelectedMaxo($event)"></app-maxoautocomplete>
   <p class="helper-text">Selected MAxO Term: {{ selectedMaxoTerm() }}</p>
 </div>
+
+  
 
 <div class="actions-container">
   <!-- Navigation Row -->
@@ -97,15 +101,22 @@
 
       <div class="option-group">
         <span class="label alert">Include HPO descendants:</span>
+        
         <label class="radio-label">
-          <input type="radio" name="includeDescendants" [value]="true" [(ngModel)]="includeDescendants" />
+          <input type="radio" 
+                name="includeDescendantsGroup" 
+                [checked]="includeDescendants() === true" 
+                (change)="includeDescendants.set(true)" />
           <span>Yes</span>
         </label>
+        
         <label class="radio-label">
-          <input type="radio" name="includeDescendants" [value]="false" [(ngModel)]="includeDescendants" />
+          <input type="radio" 
+                name="includeDescendantsGroup" 
+                [checked]="includeDescendants() === false" 
+                (change)="includeDescendants.set(false)" />
           <span>No</span>
         </label>
-      </div>
     </div>
 
     <div class="controls-right">

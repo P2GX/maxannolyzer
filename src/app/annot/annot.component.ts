@@ -1,4 +1,4 @@
-import { Component, OnInit, NgZone, OnDestroy, ViewChild, signal, inject, effect } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal, inject, effect } from '@angular/core';
 import { HpoAutocompleteComponent } from '../hpoautocomplete/hpoautocomplete.component';
 import { CommonModule } from '@angular/common';
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
@@ -10,10 +10,7 @@ import { MaxoAnnotation } from '../models/model';
 import { MatIconModule } from "@angular/material/icon";
 
 
-export interface TableRow {
-  col1: string;
-  col2: string;
-}
+
 
 @Component({
   selector: 'app-annot',
@@ -39,10 +36,6 @@ export class AnnotComponent implements OnInit, OnDestroy {
   }
 
   private configService = inject(ConfigService);
-  private ngZone = inject(NgZone);
-
-  @ViewChild(MaxoAutocompleteComponent) maxo_component!: MaxoAutocompleteComponent;
-  @ViewChild(HpoAutocompleteComponent) hpo_component!: HpoAutocompleteComponent;
   notificationService = inject(NotificationService)
 
 
@@ -50,18 +43,20 @@ export class AnnotComponent implements OnInit, OnDestroy {
   showAddedTerm: boolean = false;
   lastMaxoTerm: string = '';
 
-  selectedHpoTerm = signal<string|null>(null);
+  selectedHpoTerm = signal<string>('');
   selectedMaxoTerm = signal("");
-
+  hpoAnnotations = signal<MaxoAnnotation[]>([]);
+  isSearching = signal<boolean>(false);
 
   
   unlisten: UnlistenFn | undefined;
 
   hpoInputString = signal('');
+  maxoInputString = signal('');
   readonly default_relation: string = "is_observable_through";
   selectedRelation: string =  this.default_relation; 
   // for the radio button, controls whether we also add annotations for the descendants of an HPO term
-  includeDescendants: boolean= false;
+  includeDescendants = signal(false);
 
   relationOptions: { label: string; value: string }[] = [
     { label: 'Observable', value: 'is_observable_through' },
@@ -86,14 +81,11 @@ export class AnnotComponent implements OnInit, OnDestroy {
 
   async ngOnInit() {
     listen('added_term', (event) => {
-      this.ngZone.run(() => {
         this.addedTermMessage = String(event.payload);
         this.showAddedTerm = true;
         this.selectedMaxoTerm.set('');
-      });
     });
     listen('clear_gui', (event) => {
-      this.ngZone.run(() => {
         let what_to_clear = String(event.payload);
         if (what_to_clear == "hpo&maxo") {
           this.clearHpo();
@@ -102,49 +94,41 @@ export class AnnotComponent implements OnInit, OnDestroy {
           this.clearDescendants();
           this.clearPrenatal();
         }
-      });
-
     });
     
   }
 
   clearMaxo() {
-    this.ngZone.run(() => {
-      this.maxo_component.clearInput();
-      this.selectedMaxoTerm.set('');;
-    });
+     this.selectedMaxoTerm.set('');
   }
 
   onSelectedHpo($event: string) {
     this.selectedHpoTerm.set($event);
   }
 
+  onSelectedMaxo($event: string) {
+    console.log("onSelectedMaxo", $event);
+    this.selectedMaxoTerm.set($event);
+  } 
+  
   resetHpo() {
-    this.selectedHpoTerm.set(null);
+    this.selectedHpoTerm.set('');
 }
 
   clearHpo() {
-    this.ngZone.run(() => {
-      this.hpo_component.clearInput();
-      this.hpoInputString.set('');
-       this.selectedHpoTerm.set(null);
-    });
+    this.hpoInputString.set('');
+    this.selectedHpoTerm.set('');
   }
 
   clearDescendants() {
-    this.ngZone.run(() => {
-      this.includeDescendants = false;
-    });
+      this.includeDescendants.set(false);
   }
 
   clearPrenatal() {
-    this.ngZone.run(() => {
       this.selectedRelation = this.default_relation;
-    })
   }
 
-  hpoAnnotations = signal<MaxoAnnotation[]>([]);
-  isSearching = signal<boolean>(false);
+
 
   async fetchAnnotations(tid: string) {
     if (!tid) return;
@@ -174,17 +158,17 @@ export class AnnotComponent implements OnInit, OnDestroy {
   }
 
   submitAnnotation() {
-    console.log("submitAnnotation", this.selectedHpoTerm(),  this.selectedMaxoTerm(), this.selectedRelation);
+    console.log(`submitAnnotation HPO=${this.selectedHpoTerm()} maxo=${this.selectedMaxoTerm()} relation=${this.selectedRelation}`);
     const hpoTerm = this.selectedHpoTerm();
     if (!hpoTerm) {
       this.notificationService.showError("Cannot submit annotation with null HPO term");
       return;
     }
     try {
-      this.configService.submitAnnotation(hpoTerm,  this.selectedMaxoTerm(), this.selectedRelation, this.includeDescendants);
+      this.configService.submitAnnotation(hpoTerm,  this.selectedMaxoTerm(), this.selectedRelation, this.includeDescendants());
       this.lastMaxoTerm = this.selectedMaxoTerm();
       this.selectedMaxoTerm.set('');
-      this.maxo_component.clearInput();
+      this.maxoInputString.set('');
     } catch (error) {
       this.notificationService.showError(`Failed to submit annotation: ${error}.`);
     } finally {
@@ -197,12 +181,10 @@ export class AnnotComponent implements OnInit, OnDestroy {
   async getNextUnannotated() {
     try {
       console.log("Getting next unannotated HPO");
-      this.hpo_component.clearInput();
+      this.hpoInputString.set('');
       const next_hpo = await this.configService.getNextUnannotatedHpo();
-      this.ngZone.run(() => {
-        this.hpoInputString.set(next_hpo.toString());
-        this.selectedHpoTerm.set(this.hpoInputString());
-      });
+      this.hpoInputString.set(next_hpo.toString());
+      this.selectedHpoTerm.set(this.hpoInputString());
     } catch (error) {
         this.notificationService.showError(`Failed to Getting next unannotated HPO ${error}.`);
         this.hpoInputString.set('');
@@ -228,12 +210,12 @@ export class AnnotComponent implements OnInit, OnDestroy {
 
   useLastMAxO() {
       console.log("Use last maxo: ", this.lastMaxoTerm);
-      this.maxo_component.control.setValue(this.lastMaxoTerm);
+      this.maxoInputString.set(this.lastMaxoTerm);
   }
 
   setClinicalAssessmentMAxO() {
       const clinicalAssessment = "clinical assessment"
-      this.maxo_component.control.setValue(clinicalAssessment);
+      this.maxoInputString.set(clinicalAssessment);
   }
 
 }
