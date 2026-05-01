@@ -209,6 +209,7 @@ fn update_descriptive_stats<R: Runtime>(
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let descriptive_map: Vec<Vec<String>> = maxolyzer_guard.annotation_stats();
+        println!("stats {:?}", descriptive_map);
         let _ = app.emit("updateTable", descriptive_map);
 }
 

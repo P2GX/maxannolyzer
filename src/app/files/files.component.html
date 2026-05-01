@@ -43,13 +43,17 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let row of tableData">
-          <td class="category-name">{{ row.col1 }}</td>
-          <td class="count-value">{{ row.col2 }}</td>
-        </tr>
-        <tr *ngIf="tableData.length === 0">
-          <td colspan="2" class="empty-state">No data loaded yet.</td>
-        </tr>
+        @for (row of tableData(); track row) {
+          <tr>
+            <td class="category-name">{{ row.col1 }}</td>
+            <td class="count-value">{{ row.col2 }}</td>
+          </tr>
+        }
+        @if (tableData().length === 0) {
+          <tr>
+            <td colspan="2" class="empty-state">No data loaded yet.</td>
+          </tr>
+        }
       </tbody>
     </table>
   </section>

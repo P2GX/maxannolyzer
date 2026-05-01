@@ -1,4 +1,4 @@
-import { Component, OnInit, NgZone, OnDestroy, signal } from '@angular/core';
+import { Component, OnInit, NgZone, OnDestroy, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
@@ -17,14 +17,16 @@ export interface TableRow {
   styleUrl: './files.component.scss'
 })
 export class FilesComponent implements OnInit, OnDestroy {
-  hpoMessage = signal("not initialized");
-  maxoMessage = signal("not initialized");
-  annotsMessage  = signal("not initialized");
-  tableData: TableRow[] = [];
-  
-  private unlisteners: UnlistenFn[] = [];
+    hpoMessage = signal("not initialized");
+    maxoMessage = signal("not initialized");
+    annotsMessage  = signal("not initialized");
+    tableData = signal<TableRow[]>([]);
+    private unlisteners: UnlistenFn[] = [];
+    private configService = inject(ConfigService);
+    private ngZone = inject(NgZone);
+    
 
-  constructor(private ngZone: NgZone, private configService: ConfigService) {}
+  
 
   async ngOnInit() {
     this.unlisteners.push(await listen('loadedHPO', (event) => {
@@ -48,11 +50,17 @@ export class FilesComponent implements OnInit, OnDestroy {
       });
     }));
     this.unlisteners.push(await listen('updateTable', (event) => {
-      this.ngZone.run(() => {
-        if (event.payload && Array.isArray(event.payload)) {
-          this.tableData = (event.payload as string[][]).map(([col1, col2]) => ({ col1, col2 }));
-        }
-      });
+        this.ngZone.run(() => {
+            if (event.payload && Array.isArray(event.payload)) {
+            const newData = (event.payload as string[][]).map(([col1, col2]) => ({ 
+                col1, 
+                col2 
+            }));
+            
+            // Update the signal
+            this.tableData.set(newData);
+            }
+        });
     }));
 
     // Initial refresh of stats

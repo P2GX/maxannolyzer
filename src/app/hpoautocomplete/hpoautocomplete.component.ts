@@ -42,7 +42,7 @@ export class HpoAutocompleteComponent implements OnInit {
       debounceTime(300),
       switchMap((value) => {
         console.log('Typed value:', value);
-        if (typeof value === 'string' && value.length >= 3) {
+        if (typeof value === 'string' && value.length > 2) {
           return from(invoke<string[]>('get_hpo_autocomplete_terms', { query: value }));
         }
         return of([]);

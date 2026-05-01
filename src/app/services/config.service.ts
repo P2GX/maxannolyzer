@@ -43,6 +43,7 @@ export class ConfigService {
   }
 
   async updateAnnotationStats(): Promise<Record<string, string>> {
+    console.log("Calling update ano stas")
     return await invoke<Record<string, string>>('update_descriptive_stats');
   }
 
