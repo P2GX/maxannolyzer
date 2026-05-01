@@ -6,3 +6,12 @@ export interface SettingsDto {
     maxo_n_diagnostic_terms: number;
     n_annotations: number;
   }
+
+export type AppSettings = Record<string, string>;
+
+
+export interface QcReportEntry {
+  item: string;    
+  message: string; 
+  isError: boolean; 
+}

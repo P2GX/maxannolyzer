@@ -167,9 +167,16 @@ impl Maxolyzer {
         }
     }
 
-    /// TODO get this from settings module
+   
     pub fn get_orcid(&self) -> String {
-        "ORCID:0000-0002-0736-9199".to_string()
+        match self.settings.get_orcid() {
+            Ok(orc) => orc.to_string(),
+            Err(_) => "n/a".to_string(),
+        }
+    }
+
+    pub fn get_all_settings(&self) -> Result<HashMap<String, String>, String> {
+        self.settings.get_all_settings()
     }
 
     pub fn submit_maxo_annotation(
@@ -256,46 +263,46 @@ impl Maxolyzer {
         }
     }
 
-    pub fn do_annotation_qc(&self) -> String {
+    pub fn do_annotation_qc(&self) -> Vec<QcReportEntry> {
         let hpo = match &self.hpo {
             Some(hpo) => hpo,
-            None => return "<h1>HPO not initialized</h1>".to_string(),
+            None => { return vec![QcReportEntry::error("Failed to cleanup", "HPO not initialized")]; },
         };
 
         let maxo = match &self.maxo {
             Some(maxo) => maxo,
-            None => return "<h1>MAXO not initialized</h1>".to_string(),
+            None => { return vec![QcReportEntry::error("Failed to cleanup", "MAxO not initialized")]; }
         };
 
         let container = match &self.annotation_container {
             Some(container) => container,
-            None => return "<h1>Annotations not initialized</h1>".to_string(),
+            None => { return vec![QcReportEntry::error("Failed to cleanup", "Annotations not initialized")]; }
         };
         let annot_qc = AnnotationQc::new(hpo.clone(), maxo.clone());
-        let html = annot_qc.do_qc(&container.get_sorted_annotations());
-        return html;
+
+        annot_qc.do_qc(&container.get_sorted_annotations())
     }
 
 
-    pub fn cleanup_qc(&mut self) -> String {
+    pub fn cleanup_qc(&mut self) -> Vec<QcReportEntry> {
         let hpo = match &self.hpo {
             Some(hpo) => hpo,
-            None => return "<h1>HPO not initialized</h1>".to_string(),
+            None => { return vec![QcReportEntry::error("Failed to cleanup", "HPO not initialized")]; }
         };
 
         let maxo = match &self.maxo {
             Some(maxo) => maxo,
-            None => return "<h1>MAXO not initialized</h1>".to_string(),
+             None => { return vec![QcReportEntry::error("Failed to cleanup", "MAxO not initialized")]; }
         };
 
         let container = match &mut self.annotation_container {
             Some(container) => container,
-            None => return "<h1>Annotations not initialized</h1>".to_string(),
+            None => { return vec![QcReportEntry::error("Failed to cleanup", "Annotations not initialized")]; }
         };
         let annot_qc = AnnotationQc::new(hpo.clone(), maxo.clone());
         match annot_qc.cleanup(container) {
-            Ok(html) => { return html; },
-            Err(e) => { return format!("<h2>Error with cleanup qc</h><p>{e}</p>"); },
+            Ok(qc) => { return vec![qc]; },
+            Err(e) => { return vec![QcReportEntry::error("Failed to cleanup", e.to_string())]; },
         };
     }
 
@@ -314,7 +321,7 @@ impl Maxolyzer {
 
 
 use tauri::{AppHandle, Emitter};
-use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, term_dto::TermDto}, settings::settings::Settings}; 
+use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, qc_entry::QcReportEntry, term_dto::TermDto}, settings::settings::Settings}; 
 use std::sync::Mutex;
 
 pub fn emit_settings_data_internal(

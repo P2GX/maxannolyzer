@@ -4,6 +4,15 @@
 @import '@angular/material/prebuilt-themes/indigo-pink.css';
 
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "@fontsource/roboto/300.css";
+@import "@fontsource/roboto/400.css";
+@import "@fontsource/roboto/500.css";
+
+/* Load Material Icons locally */
+@import "material-design-icons-iconfont/dist/material-design-icons.css";
+
+/* Your existing Material Theme */
+@import "@angular/material/prebuilt-themes/indigo-pink.css";
+
+html, body { height: 100%; }
+body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }

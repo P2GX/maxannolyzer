@@ -4,19 +4,19 @@ pub mod dto;
 pub mod ontology;
 pub mod settings;
 
-use std::{ sync::{Arc, Mutex}};
+use std::{ collections::HashMap, sync::{Arc, Mutex}};
 use annotation::maxolyzer::{Maxolyzer};
 
 use ontolius::ontology::MetadataAware;
 use ontology::ontology_loader;
-use tauri::{Emitter, Manager, Runtime, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::{Emitter, Manager, Runtime};
 use tauri::State;
 use tauri_plugin_fs::{init};
 use tauri_plugin_dialog::DialogExt;
 use tauri::AppHandle;
 
 use crate::annotation::{maxo_annotation::MaxoAnnotation};
-
+use crate::dto::qc_entry::QcReportEntry;
 
 
 
@@ -30,6 +30,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             cleanup_qc,
             do_annotation_qc,
+            get_all_settings,
             get_annots_for_hpo,
             get_hpo_autocomplete_terms,
             get_maxo_autocomplete_terms,
@@ -151,23 +152,11 @@ async fn load_annots(
 
 
 #[tauri::command]
-async fn open_settings_window<R: Runtime>(app: tauri::AppHandle<R>) -> Result<(), String> {
-    std::thread::spawn(move || {
-        let opt = app.get_webview_window("settings_window");
-        if let Some(window) = opt {
-            let _ = window.set_focus();
-        } else {
-            tauri::WebviewWindowBuilder::new(
-                &app,
-                "settings_window",
-                tauri::WebviewUrl::App("/settings".into())
-            )
-            .title("Settings")
-            .build()
-            .unwrap();
-        }
-    });
-    Ok(())
+async fn get_all_settings(singleton: State<'_, Arc<Mutex<Maxolyzer>>>) 
+    -> Result<HashMap<String, String>, String> {
+    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+    let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+    Ok(maxolyzer_guard.get_all_settings()?)
 }
 
 /// This function supplies the autocompletion candidates for angular for the HPO
@@ -255,35 +244,19 @@ fn submit_maxo_annotation<R: Runtime>(
 
 
 #[tauri::command]
-fn do_annotation_qc<R: Runtime>(
-    app: tauri::AppHandle<R>, 
+fn do_annotation_qc(
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
-)  {
+) -> Result<Vec<QcReportEntry>, String> {
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
-        let html = maxolyzer_guard.do_annotation_qc();
-        let encoded_html = urlencoding::encode(&html);
-        let data_url = format!("data:text/html,{}", encoded_html);
-        let url = Url::parse(&data_url).expect("invalid data URL");
-        let option = app.get_webview_window("qc_window");
-        if let Some(window) = option {
-            let _ = window.set_focus();
-        } else {
-            WebviewWindowBuilder::new(
-                &app,
-                "qc_window",
-                WebviewUrl::External(url)
-            )
-            .build()
-            .unwrap();
-        }
+        let qc_entries = maxolyzer_guard.do_annotation_qc();
+       Ok(qc_entries)
 }
 
 
 
 #[tauri::command]
-fn get_annots_for_hpo<R: Runtime>(
-    app: tauri::AppHandle<R>, 
+fn get_annots_for_hpo(
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
     tid: String
 ) -> Result<Vec<MaxoAnnotation>, String> {
@@ -309,17 +282,13 @@ fn save_annotations<R: Runtime>(
 }
 
 #[tauri::command]
-fn cleanup_qc<R: Runtime>(
-    app: tauri::AppHandle<R>, 
+fn cleanup_qc(
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
-)  {
+) -> Result<Vec<QcReportEntry>, String> {
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
-        let html = maxolyzer_guard.cleanup_qc();
-        let encoded_html = urlencoding::encode(&html);
-        let data_url = format!("data:text/html,{}", encoded_html);
-        let url = Url::parse(&data_url).expect("invalid data URL");
-        let option = app.get_webview_window("qc_window");
+        let qc_entries = maxolyzer_guard.cleanup_qc();
+        /* 
         if let Some(window) = option {
             let _ = window.set_focus();
         } else {
@@ -330,7 +299,8 @@ fn cleanup_qc<R: Runtime>(
             )
             .build()
             .unwrap();
-        }
+        }*/
+        Ok(qc_entries)
 }
 
 

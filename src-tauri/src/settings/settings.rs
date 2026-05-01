@@ -31,6 +31,24 @@ impl Settings {
         }
     }
 
+    pub fn get_all_settings(&self) -> Result<HashMap<String, String>, String> {
+        let mut settings: HashMap<String, String> = HashMap::new();
+        let dirpath = Self::settings_directory_path()?;
+        let omitmap = self.get_omitted_map();
+        let n_omit = omitmap.len();
+        let hppath = self.get_hp_json_path()?;
+        let maxopath = self.get_maxo_json_path()?;
+        let orcid = self.get_orcid()?;
+        settings.insert("Settings directory".to_string(), dirpath.to_string_lossy().to_string());
+        settings.insert("Omitted HPO terms".to_string(), format!("{n_omit}"));
+        settings.insert("HP json file".to_string(), hppath);
+        settings.insert("MAXO json file".to_string(), maxopath);
+        settings.insert("App Version".to_string(), env!("CARGO_PKG_VERSION").to_string());
+        settings.insert("ORCID".to_string(), orcid);
+
+    Ok(settings)
+}
+
     fn settings_directory_path() -> Result<PathBuf, String> {
         let path = home_dir();
         match path {
@@ -83,6 +101,20 @@ impl Settings {
         match &self.hp_json_file {
             Some (hp_json) => Ok(hp_json.clone()),
             None => Err(format!("hp.json file not initialized"))
+        }
+    }
+
+     pub fn get_maxo_json_path(&self) -> Result<String, String> {
+        match &self.maxo_json_file {
+            Some (json) => Ok(json.clone()),
+            None => Err(format!("maxo.json file not initialized"))
+        }
+    }
+
+     pub fn get_orcid(&self) -> Result<String, String> {
+        match &self.orcid_id {
+            Some (orc) => Ok(orc.clone()),
+            None => Err(format!("ORCID not initialized"))
         }
     }
 
@@ -171,7 +203,7 @@ impl Settings {
 impl Default for Settings {
     
     fn default() -> Self {
-        let settings_dir = Settings::ensure_config_directory().unwrap();
+        let _ = Settings::ensure_config_directory().unwrap();
         Settings::load_settings()
     }
 }

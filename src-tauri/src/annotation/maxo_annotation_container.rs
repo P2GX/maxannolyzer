@@ -92,6 +92,8 @@ impl MaxoAnnotationContainer {
         self.annotation_set.len()
     }
 
+
+
     pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>, cannot_annote: &HashMap<String,String>) -> Result<String, String> {
         for term_id in hpo.iter_descendant_ids(&PHENOTYPIC_ABNORMALITY) {
             if cannot_annote.contains_key(&term_id.to_string()) {

@@ -68,15 +68,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
     this.notificationService.showSuccess("Saved annotations");
   }
 
-  async runQc(): Promise<void> {
-    console.log("Opening QC window...");
-    try{
-        const message = await this.configService.doQc();
-        this.notificationService.showSuccess(`${message}`);
-    } catch(error) {
-      this.notificationService.showError(`${error}`);
-    }
-  }
+ 
 
 
   async ngOnInit() {
@@ -199,9 +191,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
     this.configService.set_not_annotated_hpo(hpoTerm);
   }
 
-  cleanupQc() {
-    this.configService.cleanupQc();
-  }
+
 
   useLastMAxO() {
       console.log("Use last maxo: ", this.lastMaxoTerm);

@@ -2,7 +2,7 @@ use std::{collections::HashSet, str::FromStr, sync::Arc};
 
 use ontolius::{ontology::{csr::FullCsrOntology, OntologyTerms}, term::MinimalTerm, TermId};
 
-use crate::dto::term_dto::TermDto;
+use crate::dto::{qc_entry::QcReportEntry, term_dto::TermDto};
 
 use super::{maxo_annotation::MaxoAnnotation, maxo_annotation_container::MaxoAnnotationContainer};
 
@@ -20,31 +20,10 @@ impl AnnotationQc {
         Self { hpo, maxo}
     }
 
-    fn header() -> &'static str{
-        let html = r#"
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>QC Window</title>
-        </head>
-        <body>
-    "#;
-    html
-    }
-
-    fn footer() -> &'static str{
-        let html = r#"
-        </body>
-        </html>
-        "#;
-        html
-    }
-
-
-
-    fn check_maxo_terms(&self, annotation_list: &Vec<MaxoAnnotation>) -> Vec<String> {
+   
+    fn check_maxo_terms(&self, annotation_list: &Vec<MaxoAnnotation>) -> Vec<QcReportEntry> {
         let mut maxo_id_set: HashSet<String> = HashSet::new();
-        let mut results: Vec<String> = Vec::new();
+        let mut qc_results: Vec<QcReportEntry> = Vec::new();
         for annot in annotation_list {
             let maxo_id = annot.maxo_id();
             let term_id = TermId::from_str(maxo_id);
@@ -53,31 +32,33 @@ impl AnnotationQc {
                     Some(term) => {
                         let name = term.name();
                         if name != annot.maxo_label() {
-                            results.push(format!("Unexpected label for {}: Got '{}' but should have '{}' for annotation {}",
-                                maxo_id, annot.maxo_label(), name, annot));
+                              qc_results.push(QcReportEntry::error(
+                                format!("Unexpected label for {}", maxo_id), 
+                                format!("Got '{}' but should have '{}' for annotation {}",
+                                annot.maxo_label(), name, annot)));
                         } else {
                             maxo_id_set.insert(maxo_id.to_string()); // everything OK with this line
                         }
                     },
                     None => {
-                        results.push(format!("Could not create TermId from '{maxo_id} for annotation {annot}'"));
+                         qc_results.push(QcReportEntry::error("TermCreation error", format!("Could not identify MAxO id '{maxo_id} for annotation {annot}'")));
                     },
                 }
             } else {
-                results.push(format!("Could not identify MAxO id '{maxo_id} for annotation {annot}'"));
+                qc_results.push(QcReportEntry::error("TermCreation error", format!("Could not identify MAxO id '{maxo_id} for annotation {annot}'")));
             }
         }
-        results.push(format!("Total of {} valid and {} invalid MAxO terms found in MAxO diagnostic annotations", maxo_id_set.len(), results.len()));
+        qc_results.push(QcReportEntry::info("MAxO Counts", format!("Total of {} valid and {} invalid MAxO terms found in MAxO diagnostic annotations", maxo_id_set.len(), qc_results.len())));
 
-        results
+        qc_results
     }
 
 
 
 
-    fn check_hpo_terms(&self, annotation_list: &Vec<MaxoAnnotation>) -> Vec<String> {
-        let mut hpo_id_set: HashSet<String> = HashSet::new();
-        let mut results: Vec<String> = Vec::new();
+    fn check_hpo_terms(&self, annotation_list: &Vec<MaxoAnnotation>) -> Vec<QcReportEntry> {
+        let mut qc_results: Vec<QcReportEntry> = Vec::new();
+        let mut correct_hp = 0 as usize;
         for annot in annotation_list {
             let hpo_id = annot.hpo_id();
             let term_id = TermId::from_str(hpo_id);
@@ -86,27 +67,30 @@ impl AnnotationQc {
                     Some(term) => {
                         let name = term.name();
                         if name != annot.hpo_label() {
-                            results.push(format!("Unexpected label for {}: Got '{}' but should have '{}' for annotation {}",
-                                hpo_id, annot.hpo_label(), name, annot));
+                            qc_results.push(QcReportEntry::error(
+                                format!("Unexpected label for {}", hpo_id), 
+                                format!("Got '{}' but should have '{}' for annotation {}",
+                                annot.hpo_label(), name, annot)));
                         } else {
-                            hpo_id_set.insert(hpo_id.to_string()); // everything OK with this line
+                            correct_hp += 1;
                         }
                     },
                     None => {
-                        results.push(format!("Could not create TermId from '{hpo_id}' for {annot}"));
+                        qc_results.push(QcReportEntry::error("TermCreation error", format!("Could not create TermId from '{hpo_id}' for {annot}")));
                     },
                 }
             } else {
-                results.push(format!("Could not identify HPO id '{hpo_id}' for {annot}"));
+                 qc_results.push(QcReportEntry::error("TermID error", format!("Could not identify HPO id '{hpo_id}' for {annot}")));
             }
         }
-        results.push(format!("Total of {} valid and {} invalid HPO terms found in MAxO diagnostic annotations", hpo_id_set.len(), results.len()));
+        let n_invalid = qc_results.len();
+        qc_results.push(QcReportEntry::info("Counts", format!("Total of {} valid and {} invalid HPO terms found in MAxO diagnostic annotations", correct_hp, n_invalid)));
 
-        results
+        qc_results
     }
 
 
-    pub fn check_relations(&self, annotation_list: &Vec<MaxoAnnotation>) -> String {
+    pub fn check_relations(&self, annotation_list: &Vec<MaxoAnnotation>) -> QcReportEntry {
         let mut n_observed = 0;
         let mut n_prenatal = 0;
         for annot in annotation_list {
@@ -116,28 +100,21 @@ impl AnnotationQc {
                 n_observed += 1;
             }
         };
-        format!("Observable: {}; prenatal: {}", n_observed, n_prenatal)
+        QcReportEntry::info("Relations", format!("Observable: {}; prenatal: {}", n_observed, n_prenatal))
+        
     }
 
 
-    pub fn do_qc(&self, annotation_list: &Vec<MaxoAnnotation>) -> String {
-        let mut results: Vec<String> = Vec::new();
-        results.push(format!("Total diagnostic MAxO annotations: {}", annotation_list.len()));
-        results.push(format!("Total HPO terms: {}", self.hpo.len()));
-        results.push(format!("Total MAxO terms: {}", self.maxo.len()));
-        results.extend(self.check_hpo_terms(annotation_list));
-        results.extend(self.check_maxo_terms(annotation_list));
-        results.push(self.check_relations(annotation_list));
+    pub fn do_qc(&self, annotation_list: &Vec<MaxoAnnotation>) -> Vec<QcReportEntry> {
+        let mut qc_results: Vec<QcReportEntry> = Vec::new();
+        qc_results.push(QcReportEntry::from_count("Total diagnostic MAxO annotations", annotation_list.len()));
+        qc_results.push(QcReportEntry::from_count("Total HPO terms", self.hpo.len()));
+        qc_results.push(QcReportEntry::from_count("Total MAxO terms", self.maxo.len()));
+        qc_results.extend(self.check_hpo_terms(annotation_list));
+        qc_results.extend(self.check_maxo_terms(annotation_list));
+        qc_results.push(self.check_relations(annotation_list));
 
-        let content = format!(
-            "<h1>QC Report</h1><ul>{}</ul>",
-            results
-                .iter()
-                .map(|item| format!("<li>{}</li>", item))
-                .collect::<Vec<_>>()
-                .join("")
-        );
-        format!("{}{}{}", Self::header(), content, Self::footer())
+        qc_results
     }
 
     fn get_current_hpo_id_and_label(&self, annotation: &MaxoAnnotation) ->  Result<TermDto, String>  {
@@ -171,7 +148,7 @@ impl AnnotationQc {
     
 
 
-    pub fn cleanup(&self, container: &mut MaxoAnnotationContainer) -> Result<String, String> {
+    pub fn cleanup(&self, container: &mut MaxoAnnotationContainer) -> Result<QcReportEntry, String> {
         let mut n_updated_annots: u32 = 0;
         let mut updated_annotations: Vec<MaxoAnnotation> = Vec::new();
         for annot in container.get_sorted_annotations() {
@@ -186,12 +163,12 @@ impl AnnotationQc {
             updated_annotations.push(updated_annot);
         }
 
-        let content = format!(
-            "<h1>QC Cleanup Report</h1><ul><li>Updated {} annotations our of {}</li></ul>",
+        let content = format!("Updated {} annotations our of {}",
             n_updated_annots, updated_annotations.len()
         );
         container.update_annotations(updated_annotations);
-        Ok(format!("{}{}{}", Self::header(), content, Self::footer()))
+        let info = QcReportEntry::info("Cleanup", content);
+        Ok(info)
     }
     
 }

@@ -1,11 +1,18 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { invoke } from "@tauri-apps/api/core";
 import { MaxoAnnotation } from '../models/model';
+import { AppSettings, QcReportEntry } from '../models/settings-dto';
+import { TableRow } from '../files/files.component';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ConfigService {
+
+  hpoMessage = signal("not initialized");
+  maxoMessage = signal("not initialized");
+  annotsMessage = signal("not initialized");
+   tableData = signal<TableRow[]>([]);
  
   constructor() {}
 
@@ -44,7 +51,6 @@ export class ConfigService {
   }
 
   async updateAnnotationStats(): Promise<Record<string, string>> {
-    console.log("Calling update ano stas")
     return await invoke<Record<string, string>>('update_descriptive_stats');
   }
 
@@ -74,12 +80,12 @@ export class ConfigService {
   }
 
 
-  async doQc(): Promise<String> {
-    return await invoke<String>("do_annotation_qc");
+  async doQc(): Promise<QcReportEntry[]> {
+    return await invoke<QcReportEntry[]>("do_annotation_qc");
   }
 
-  async cleanupQc() {
-    return await invoke<String>("cleanup_qc");
+  async cleanupQc(): Promise<QcReportEntry[]>{
+    return await invoke<QcReportEntry[]>("cleanup_qc");
   }
 
   async saveAnnotations(): Promise<void> {
@@ -88,6 +94,11 @@ export class ConfigService {
 
   async getAnnotsForHpo(tid: string): Promise<MaxoAnnotation[]> {
     return await invoke<MaxoAnnotation[]>("get_annots_for_hpo", {tid: tid});
+  }
+
+
+  async getAllSettings(): Promise<AppSettings> {
+    return await invoke<AppSettings>('get_all_settings');
   }
 
 

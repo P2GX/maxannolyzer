@@ -17,13 +17,16 @@ export interface TableRow {
   styleUrl: './files.component.scss'
 })
 export class FilesComponent implements OnInit, OnDestroy {
-    hpoMessage = signal("not initialized");
-    maxoMessage = signal("not initialized");
-    annotsMessage  = signal("not initialized");
-    tableData = signal<TableRow[]>([]);
+    
     private unlisteners: UnlistenFn[] = [];
     private configService = inject(ConfigService);
     private ngZone = inject(NgZone);
+
+    hpoMessage = this.configService.hpoMessage;
+    maxoMessage = this.configService.maxoMessage;
+    annotsMessage = this.configService.annotsMessage;
+    tableData = this.configService.tableData;
+   
     
 
   

@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-
+pub mod qc_entry;
 pub mod term_dto;
 
 

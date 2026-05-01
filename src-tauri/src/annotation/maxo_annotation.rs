@@ -30,7 +30,7 @@ use super::maxo_relation::MaxoRelation;
 /// HP:0020075	Leucine crystalluria	is_observable_through	MAXO:0000143	urine cytology examination	ORCID:0000-0002-0736-9199
 
 
-#[derive(Clone, Debug,  Deserialize, Serialize, Hash, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, Hash, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct MaxoAnnotation {
     hpo_id: String,

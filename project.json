@@ -33,8 +33,8 @@
           "budgets": [
             {
               "type": "initial",
-              "maximumWarning": "500kb",
-              "maximumError": "1mb"
+              "maximumWarning": "2mb",
+              "maximumError": "3mb"
             },
             {
               "type": "anyComponentStyle",
@@ -42,7 +42,15 @@
               "maximumError": "10kb"
             }
           ],
-          "outputHashing": "all"
+          "outputHashing": "all",
+          "optimization": {
+            "styles": {
+              "minify": true,
+              "inlineCritical": false
+            },
+            "scripts": true,
+            "fonts": true
+          }
         },
         "development": {
           "optimization": false,
