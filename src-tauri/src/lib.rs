@@ -61,12 +61,13 @@ async fn load_hpo(
         match app.dialog().file().blocking_pick_file() {
             Some(file) => {
                 let _ = app.emit("loadedHPO", "loading");
-                match ontology_loader::load_ontology(file) {
+                match ontology_loader::load_ontology(file.clone()) {
                     Ok(ontology) => {
                         let hpo_arc = Arc::new(ontology);
                         let mut guard = maxolyzer_arc.lock().unwrap(); 
                         let hpo_v = hpo_arc.version().to_string();
                         guard.set_hpo(hpo_arc);
+                        let _ = guard.set_hp_json_path(file);
                         let _ = app.emit("loadedHPO", hpo_v);
                     },
                     Err(_) => {
@@ -100,14 +101,14 @@ async fn load_maxo(
                 // Use the window handle to emit
                 let _ = window.emit("loadedMAxO", "loading"); 
                 
-                match ontology_loader::load_ontology(file) {
+                match ontology_loader::load_ontology(file.clone()) {
                     Ok(ontology) => {
                         let maxo_arc = Arc::new(ontology);
                         let maxo_v = maxo_arc.version().to_string();
                         
                         let mut guard = maxolyzer_arc.lock().unwrap(); 
                         guard.set_maxo(maxo_arc);
-                        
+                        let _ = guard.set_maxo_json_path(file);
                         let _ = window.emit("loadedMAxO", maxo_v);
                     },
                     Err(_) => { 
@@ -134,7 +135,8 @@ async fn load_annots(
         match app.dialog().file().blocking_pick_file() {
             Some(file) => {
                 let mut maxolyzer = maxolyzer_arc.lock().unwrap(); 
-                let result = maxolyzer.load_annots(file).map_err(|e| e.to_string());
+                let result = maxolyzer.load_annots(file.clone()).map_err(|e| e.to_string());
+                let _ = maxolyzer.set_annotation_path(file);
                 if result.is_err() {
                     app.emit("loadedAnnots", "failure").unwrap();
                 }

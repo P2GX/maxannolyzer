@@ -39,19 +39,26 @@ impl Maxolyzer {
             n_existing_annots: 0,
             not_annotatable_hpo_id_map: non_annotate
         };
-        if let Some(hpo) = hp_json.and_then(|p| load_ontology_from_str(&p).ok()) {
-            let hpo_arc = Arc::new(hpo);
-            maxolyzer.hpo = Some(hpo_arc.clone());
-            maxolyzer.initialize_hpo_autocomplete();
+        if let Some(hppath) = hp_json {
+            if let Ok(hpo) = load_ontology_from_str(&hppath) {
+                    let hpo_arc = Arc::new(hpo);
+                    maxolyzer.hpo = Some(hpo_arc.clone());
+                    maxolyzer.initialize_hpo_autocomplete();
+                    let _ = maxolyzer.settings.set_hp_json_path(&hppath);
+            };
         };
-        if let Some(maxo) = maxo_json.and_then(|p| load_ontology_from_str(&p).ok()) {
-            let maxo_arc = Arc::new(maxo);
-            maxolyzer.maxo = Some(maxo_arc.clone());
-            maxolyzer.initialize_maxo_autocomplete();
-        };
+        if let Some(mxpath) = maxo_json {
+            if let Ok(maxo) = load_ontology_from_str(&mxpath) {
+                let maxo_arc = Arc::new(maxo);
+                maxolyzer.maxo = Some(maxo_arc.clone());
+                maxolyzer.initialize_maxo_autocomplete();
+                let _ = maxolyzer.settings.set_maxo_json_path(&mxpath);
+            }
+        }
         if let Some(annotf) = annot_file {
-            let file_path: FilePath = tauri_plugin_fs::FilePath::Path(PathBuf::from(annotf));
+            let file_path: FilePath = tauri_plugin_fs::FilePath::Path(PathBuf::from(&annotf));
             let _ = maxolyzer.load_annots(file_path);
+            let _ = maxolyzer.settings.set_annotation_path(&annotf);
         }
         return maxolyzer;
     }
@@ -170,6 +177,21 @@ impl Maxolyzer {
         let n_maxo = self.maxo_n_terms();
         rows.push(vec!["MAxO terms".to_string(), format!("{n_maxo}")]);
         rows
+    }
+
+    pub fn set_hp_json_path(&mut self, file: FilePath) -> Result<(), String> {
+        let path_string = file.to_string();
+        self.settings.set_hp_json_path(&path_string)
+    }
+
+    pub fn set_maxo_json_path(&mut self, file: FilePath) -> Result<(), String> {
+        let path_string = file.to_string();
+        self.settings.set_maxo_json_path(&path_string)
+    }
+
+      pub fn set_annotation_path(&mut self, file: FilePath) -> Result<(), String> {
+        let path_string = file.to_string();
+        self.settings.set_annotation_path(&path_string)
     }
 
     pub fn get_next_unannotated_hpo(&self) -> Result<String, String> {

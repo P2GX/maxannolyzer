@@ -101,6 +101,26 @@ impl Settings {
         Ok(())
     }
 
+    pub fn set_maxo_json_path(&mut self, maxo_json: &str) -> Result<(), String> {
+         let path = Path::new(maxo_json);
+        if ! path.is_file() {
+            return Err(format!("Did not find file at {maxo_json}"));
+        }
+        self.maxo_json_file = Some(maxo_json.to_string());
+        self.save_settings()?;
+        Ok(())
+    }
+
+     pub fn set_annotation_path(&mut self, annots_tsv: &str) -> Result<(), String> {
+         let path = Path::new(annots_tsv);
+        if ! path.is_file() {
+            return Err(format!("Did not find file at {annots_tsv}"));
+        }
+        self.annotation_file = Some(annots_tsv.to_string());
+        self.save_settings()?;
+        Ok(())
+    }
+
     pub fn get_hp_json_path(&self) -> Result<String, String> {
         match &self.hp_json_file {
             Some (hp_json) => Ok(hp_json.clone()),
