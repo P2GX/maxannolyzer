@@ -32,6 +32,7 @@ pub fn run() {
             do_annotation_qc,
             get_all_settings,
             get_annots_for_hpo,
+            get_annots_for_maxo,
             get_hpo_autocomplete_terms,
             get_maxo_autocomplete_terms,
             get_next_unannotated_hpo,
@@ -280,6 +281,18 @@ fn get_annots_for_hpo(
     let annots = maxolyzer.get_annots_for_hpo(&tid);
     Ok(annots)
 }
+
+#[tauri::command]
+fn get_annots_for_maxo(
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
+    tid: String
+) -> Result<Vec<MaxoAnnotation>, String> {
+    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); 
+    let maxolyzer = maxolyzer_arc.lock().unwrap();
+    let annots = maxolyzer.get_annots_for_maxo(&tid);
+    Ok(annots)
+}
+
 
 
 

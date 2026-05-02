@@ -166,6 +166,13 @@ impl Maxolyzer {
         }
     }
 
+      pub  fn get_annots_for_maxo(&self, term_id: &str) -> Vec<MaxoAnnotation> {
+        match &self.annotation_container {
+            Some(container) => container.get_annots_for_maxo(term_id),
+            None => vec![]
+        }
+    }
+
     /// return a matrix of strings for display in the table on the front end
     pub fn annotation_stats(&self) -> Vec<Vec<String>> {
         let mut rows: Vec<Vec<String>> = Vec::new();

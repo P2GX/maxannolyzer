@@ -72,6 +72,14 @@ impl MaxoAnnotationContainer {
         return annots;
     }
 
+    pub fn get_annots_for_maxo(&self, term_id: &str) -> Vec<MaxoAnnotation> {
+        let annots = self.annotation_set.iter()
+            .filter(|a|  a.maxo_id() == term_id)
+            .cloned()
+            .collect();
+        return annots;
+    }
+
 
     pub fn init_from_path(path: &Path) -> Result<MaxoAnnotationContainer, String>
     {

@@ -16,3 +16,218 @@
 
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+
+
+// Layout Variables
+$spacing-unit: 1rem;
+$text-small: 0.75rem;
+
+.main-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  padding: $spacing-unit;
+}
+
+.search-section {
+  padding: 0 $spacing-unit;
+  
+  .status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .status-text {
+    font-size: $text-small;
+    font-weight: 500;
+  }
+
+  .highlight {
+    color: #2563eb; // Blue-600
+  }
+
+  .helper-text {
+    font-size: $text-small;
+    color: #6b7280;
+    margin-top: 0.25rem;
+  }
+}
+
+.actions-container {
+  margin-top: $spacing-unit;
+  padding: 0 $spacing-unit;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-unit;
+}
+
+.button-row {
+  display: flex;
+  gap: 1rem;
+}
+
+.controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: $text-small;
+  width: 100%;
+
+  .controls-left, .controls-right {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+  }
+}
+
+.option-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  .label {
+    font-weight: 500;
+    &.alert { color: #ef4444; }
+  }
+}
+
+.radio-label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+// Base Button Style
+.btn {
+  padding: 0.5rem 1rem;
+  border-radius: 0.25rem;
+  font-size: $text-small;
+  cursor: pointer;
+  border: none;
+  transition: background-color 0.2s;
+
+  &-primary { background-color: #16a34a; color: white; }
+  &-submit  { background-color: #9333ea; color: white; }
+  &-info    { background-color: #3b82f6; color: white; }
+  &-danger  { background-color: #dc2626; color: white; }
+  
+  &-danger-light { background-color: #fecaca; color: #000; }
+  &-warning      { background-color: #ffedd5; color: #000; }
+  &-success-light { background-color: #dcfce7; color: #000; }
+
+  &:hover {
+    filter: brightness(90%);
+  }
+}
+
+.btn-reset {
+  font-size: $text-small;
+  padding: 0.25rem 0.5rem;
+  background-color: #e5e7eb;
+  border-radius: 0.25rem;
+  border: none;
+  cursor: pointer;
+  
+  &:hover { background-color: #d1d5db; }
+}
+
+.feedback-text {
+  font-size: $text-small;
+  color: #6b7280;
+}
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  margin-top: 1rem;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+
+  thead {
+    background-color: #f9fafb;
+    border-bottom: 2px solid #e5e7eb;
+
+    th {
+      padding: 0.75rem 1rem;
+      font-weight: 600;
+      color: #374151;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+    }
+  }
+
+  tbody {
+    tr {
+      border-bottom: 1px solid #f3f4f6;
+      transition: background-color 0.15s;
+
+      &:hover {
+        background-color: #f0f9ff;
+      }
+    }
+
+    td {
+      padding: 0.75rem 1rem;
+      vertical-align: middle;
+    }
+  }
+}
+
+// Utility Classes for Table Cells
+.mono {
+  font-family: 'ui-monospace', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+  color: #4b5563;
+}
+
+.text-muted {
+  color: #9ca3af;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem !important;
+  color: #6b7280;
+  font-style: italic;
+}
+
+// Relation Badges
+.badge {
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &-observable {
+    background-color: #dcfce7;
+    color: #166534;
+  }
+
+  &-prenatallyObservable {
+    background-color: #fef9c3;
+    color: #854d0e;
+  }
+}
+
+.btn-icon.delete {
+  background: none;
+  border: none;
+  color: #ef4444;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+
+  &:hover {
+    background-color: #fee2e2;
+  }
+}

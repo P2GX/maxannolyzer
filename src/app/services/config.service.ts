@@ -97,6 +97,10 @@ export class ConfigService {
     return await invoke<MaxoAnnotation[]>("get_annots_for_hpo", {tid: tid});
   }
 
+  async getAnnotsForMaxo(tid: string): Promise<MaxoAnnotation[]> {
+    return await invoke<MaxoAnnotation[]>("get_annots_for_maxo", {tid: tid});
+  }
+
 
   async getAllSettings(): Promise<AppSettings> {
     return await invoke<AppSettings>('get_all_settings');

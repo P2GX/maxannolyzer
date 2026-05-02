@@ -2,8 +2,9 @@ import { Routes } from '@angular/router';
 import { StartComponent } from './start/start.component';
 import { BaseComponent } from './base/base.component';
 import { FilesComponent } from './files/files.component';
-import { AnnotComponent } from './annot/annot.component';
+import { AnnotComponent } from './hpoannot/annot.component';
 import { StatusComponent } from './status/status.component';
+import { MaxoAnnotComponent } from './maxoannot/maxoannot.component';
 
 
 export const routes: Routes = [
@@ -14,6 +15,7 @@ export const routes: Routes = [
       { path: 'start', component: StartComponent },
       { path: 'files', component: FilesComponent },
       { path: 'annot', component: AnnotComponent },
+      { path: 'maxoannot', component: MaxoAnnotComponent },
       { path: 'status', component: StatusComponent },
       {
         path: '', // Default child route (when you are just at /)
