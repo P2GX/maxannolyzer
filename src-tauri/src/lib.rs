@@ -42,7 +42,7 @@ pub fn run() {
             load_annots,
             save_annotations,
             save_biocurator_orcid,
-            set_not_annotated_hpo,
+            omit_hpo,
             submit_maxo_annotation,
             update_descriptive_stats,
         ])
@@ -184,7 +184,6 @@ fn get_hpo_autocomplete_terms(
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let terms = maxolyzer_guard.get_hpo_autocomplete();
-        println!("get_hpo_autocomplete_terms {}", query);
         terms
             .into_iter()
             .filter(|t| t.to_lowercase().contains(&query.to_lowercase()))
@@ -217,7 +216,6 @@ fn update_descriptive_stats<R: Runtime>(
         let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
         let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let descriptive_map: Vec<Vec<String>> = maxolyzer_guard.annotation_stats();
-        println!("stats {:?}", descriptive_map);
         let _ = app.emit("updateTable", descriptive_map);
 }
 
@@ -323,7 +321,7 @@ fn cleanup_qc(
 
 
 #[tauri::command]
-fn set_not_annotated_hpo<R: Runtime>(
+fn omit_hpo<R: Runtime>(
     app: tauri::AppHandle<R>, 
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
     hpo_string: String,

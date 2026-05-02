@@ -7,6 +7,7 @@ import { ask } from '@tauri-apps/plugin-dialog';
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OrcidDialogComponent } from "../start/orcid-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
+import { TableRow } from "../files/files.component";
 
 
 @Injectable({ providedIn: 'root' })
@@ -16,6 +17,8 @@ export class AppStatusService implements OnDestroy {
     private readonly appWindow = getCurrentWindow();
     private dialog = inject(MatDialog);
     private unlisteners: UnlistenFn[] = [];
+
+    descriptiveStatsTableData = signal<TableRow[]>([]);
 
     hasUnsavedWork = signal(false);
     state = signal<StatusDto>(defaultStatusDto());
@@ -31,7 +34,6 @@ export class AppStatusService implements OnDestroy {
 
     annotsMessage = computed(() => {
       const { annotsLoaded, nAnnots } = this.state();
-      // Using nAnnots here as it's the primary "status" metric for annotations
       return annotsLoaded ? `Annotations: n=${nAnnots}` : "Not initialized";
     });
 
@@ -81,7 +83,20 @@ export class AppStatusService implements OnDestroy {
                 this.updateStatus(); // updateStatus handles the ngZone.run now
             });
             this.unlisteners.push(unlisten);
-        }
+      }
+      this.unlisteners.push(await listen('updateTable', (event) => {
+        this.ngZone.run(() => {
+          if (event.payload && Array.isArray(event.payload)) {
+            const newData = (event.payload as string[][]).map(([col1, col2]) => ({ 
+              col1, 
+              col2 
+            }));
+            this.notificationService.showSuccess(`UPDATE TABLE ${newData}`);
+          this.descriptiveStatsTableData.set(newData);
+          }
+        });
+      }));
+      this.updateAnnotationStats();
   }
 
      async saveCurrentOrcid(orcid: string): Promise<null> {
@@ -117,6 +132,10 @@ export class AppStatusService implements OnDestroy {
             ...currentStatus,
             biocuratorOrcid: orcid 
         }));
+    }
+
+    async updateAnnotationStats(): Promise<Record<string, string>> {
+      return await invoke<Record<string, string>>('update_descriptive_stats');
     }
 
     ngOnDestroy() {

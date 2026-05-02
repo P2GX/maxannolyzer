@@ -4,11 +4,11 @@
 use dirs::home_dir;
 use serde::{Serialize, Deserialize};
 use std::collections::HashMap;
-use std::fs::{self, File};
-use std::io::{self, BufRead, Read, Write};
+use std::fs::{self, File, OpenOptions};
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-/// Settings to persist between sessions.
+
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Settings {
@@ -16,7 +16,6 @@ pub struct Settings {
     hp_json_file: Option<String>,
     maxo_json_file: Option<String>,
     annotation_file: Option<String>,
-    user_name: Option<String>,
     orcid_id: Option<String>
 }
 
@@ -28,7 +27,6 @@ impl Settings {
             hp_json_file: None,
             maxo_json_file: None,
             annotation_file: None,
-            user_name: None,
             orcid_id: None,
         }
     }
@@ -36,14 +34,14 @@ impl Settings {
     pub fn get_all_settings(&self) -> Result<HashMap<String, String>, String> {
         let mut settings: HashMap<String, String> = HashMap::new();
         let dirpath = Self::settings_directory_path()?;
-        let omitmap = self.get_omitted_map();
-        let n_omit = omitmap.len();
+        let omitpath = Self::get_omit_file_path()?;
+
         let hppath = self.hp_json_file.clone().unwrap_or("n/a".to_string());
         let maxopath = self.maxo_json_file.clone().unwrap_or("n/a".to_string());
         let annotpath = self.annotation_file.clone().unwrap_or("n/a".to_string());
         let orcid = self.orcid_id.clone().unwrap_or("n/a".to_string());
         settings.insert("Settings directory".to_string(), dirpath.to_string_lossy().to_string());
-        settings.insert("Omitted HPO terms".to_string(), format!("{n_omit}"));
+        settings.insert("Omitted file path".to_string(), omitpath.to_string_lossy().to_string());
         settings.insert("HP json file".to_string(), hppath);
         settings.insert("MAXO json file".to_string(), maxopath);
         settings.insert("Annotation file".to_string(), annotpath);
@@ -70,17 +68,27 @@ impl Settings {
         }
     }
 
+    pub fn get_omit_file_path() -> Result<PathBuf, String> {
+        let mut config_p = Self::settings_directory_path()?;
+        config_p.push("omitted_hpo_terms.txt");
+        if !config_p.exists() {
+            let mut file =OpenOptions::new()
+                .write(true)
+                .create(true)
+                .open(&config_p)
+                .map_err(|e| format!("Failed to create omit file: {}", e))?;
+            writeln!(file, "hpo.id\thpo.label").map_err(|e| e.to_string())?;
+        }
+        Ok(config_p)
+    }
+
     fn get_config_file() -> Result<PathBuf, String> {
         let mut config_file = Self::get_config_path()?;
         config_file.push("settings.toml"); // ~/.hpocurator/settings.toml
         Ok(config_file)
     }
 
-    fn get_omitted_file() -> Result<PathBuf, String> {
-        let mut config_file = Self::get_config_path()?;
-        config_file.push("omitted_hpo_terms.txt"); // ~/.maxannalyzer/settings.toml
-        Ok(config_file)
-    }
+ 
 
     fn ensure_config_directory() -> Result<(), String> {
         let config_dir = Self::get_config_path()?;
@@ -150,50 +158,12 @@ impl Settings {
         }
     }
 
-    pub fn get_omitted_map(&self) -> HashMap<String, String> {
-        let mut omit_map: HashMap<String, String> = HashMap::new();
-        let filename = match Self::get_omitted_file() {
-            Ok(f) => f,
-            Err(_) => return omit_map,
-        };
-        let file = match File::open(&filename) {
-            Ok(f) => f,
-            Err(_) => return omit_map,
-        };  
-        let reader = io::BufReader::new(file);
-        for line in reader.lines() {
-            let line = line.unwrap();
-            let mut parts = line.split('\t'); 
-            if let (Some(key), Some(value)) = (parts.next(), parts.next()) {
-                omit_map.insert(key.to_string(), value.to_string());
-            }
-        }
-        omit_map
-    }
-
-    pub fn write_omitted_map(&self, map: &HashMap<String, String>) -> Result<(),String> {
-        let filename = Self::get_omitted_file()?; 
-        let mut file = File::create(&filename).map_err(|e|e.to_string())?;  // overwrite 
-
-        for (key, value) in map {
-            writeln!(file, "{}\t{}", key, value).map_err(|e|e.to_string())?; 
-        }
-
-        Ok(())
-    }
-
     pub fn save_biocurator_orcid(&mut self, orcid: String) -> Result<(), String> {
         self.orcid_id = Some(orcid);
         self.save_settings()?;
         Ok(())
     } 
 
-
-    /// Returns the path of the HPO Curator directory/settings file
-    fn settings_file_path() -> Result<PathBuf, String> {
-        let path = Self::get_config_file()?;
-        Ok(path)
-    }
 
     pub fn load_settings() -> Settings {
         let _ = Self::ensure_config_directory();

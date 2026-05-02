@@ -12,7 +12,7 @@ import { NotificationService } from './notification.service';
 export class ConfigService {
   notificationService = inject(NotificationService);
   
-  tableData = signal<TableRow[]>([]);
+
 
 
 
@@ -51,9 +51,7 @@ export class ConfigService {
     return await invoke<boolean>("check_if_phetools_is_ready");
   }
 
-  async updateAnnotationStats(): Promise<Record<string, string>> {
-    return await invoke<Record<string, string>>('update_descriptive_stats');
-  }
+  
 
   async getNextUnannotatedHpo(): Promise<String> {
     return await invoke<string>("get_next_unannotated_hpo");
@@ -68,15 +66,13 @@ export class ConfigService {
     });
   }
 
-  async set_not_annotated_hpo(hpoString: string): Promise<void> {
+  async omit_hpo(hpoString: string): Promise<void> {
     console.log("Skipping (cannot annotate):", hpoString);
     try {
-      const result = await invoke<string>("set_not_annotated_hpo", {
-        hpoString,
-      });
-      console.log("Successfully set not-annotated");
+      await invoke<string>("omit_hpo", { hpoString });
+      this.notificationService.showSuccess(`Added ${hpoString} to omit list.`);
     } catch (error) {
-      console.error('Error submitting annotation:', error);
+      this.notificationService.showSuccess(`Could not add ${hpoString} to omit list: ${error}.`);
     }
   }
 

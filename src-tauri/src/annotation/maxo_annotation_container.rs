@@ -9,27 +9,46 @@ use super::maxo_annotation::MaxoAnnotation;
 use super::maxo_relation::MaxoRelation;
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
-use std::io::{BufRead, BufReader};
-use std::path::{Path, PathBuf};
+use std::io::{self, BufRead, BufReader};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::io::{Write, BufWriter};
+use once_cell::sync::Lazy;
 
+static EXPECTED_HEADER_FIELDS: Lazy<Vec<&'static str>> = Lazy::new(|| {
+    vec![
+        "hpo_id",
+        "hpo_label",
+        "predicate_id",
+        "maxo_id",
+        "maxo_label",
+        "creator_id",
+    ]
+});
 
 pub struct MaxoAnnotationContainer {
     annotation_set: HashSet<MaxoAnnotation>,
     hpo_id_annotated_set: HashSet<TermId>,
     path: PathBuf,
-    header_lines: Vec<String>
+    header_lines: Vec<String>,
+    omitted_file: PathBuf,
+    omitted_map: HashMap<String, String>
 }
 
 
 impl MaxoAnnotationContainer {
 
-    pub fn new(lines: &Vec<String>, path: &Path) -> Result<Self, String> {
+    pub fn from_paths(annot_path: &PathBuf, omit_path: &PathBuf)
+        -> Result<Self, String> {
         let mut annot_set: HashSet<MaxoAnnotation> = HashSet::new();
-        let expected_header_fields = vec!["hpo_id", "hpo_label", "predicate_id","maxo_id", "maxo_label", "creator_id"];
-        let expected_header = expected_header_fields.join("\t");
+        let expected_header = EXPECTED_HEADER_FIELDS.join("\t");
         let mut headers = Vec::new();
+        let file = File::open(annot_path).map_err(|e| format!("Failed to open file: {}", e))?;
+        let reader = BufReader::new(file);
+        let lines = reader
+            .lines()
+            .collect::<Result<Vec<String>, _>>()
+            .map_err(|e| format!("Failed to read lines: {}", e))?;
         for (i, line) in lines.iter().enumerate() {
             if i == 0 {
                 if ! line.starts_with("#") {
@@ -51,6 +70,8 @@ impl MaxoAnnotationContainer {
                 annot_set.insert(annot);
             }
         }
+        let omit_map = Self::input_omitted_map(&omit_path);
+
         let mut hpo_id_set: HashSet<TermId> = HashSet::new();
         for annot in &annot_set {
             let tid = annot.get_hpo_term_id();
@@ -59,11 +80,14 @@ impl MaxoAnnotationContainer {
         Ok(Self { 
             annotation_set: annot_set,
             hpo_id_annotated_set: hpo_id_set,
-            path: path.to_path_buf(),
-            header_lines: headers
+            path: annot_path.clone(),
+            header_lines: headers,
+            omitted_file: omit_path.clone(),
+            omitted_map: omit_map
         })
     }
 
+    
     pub fn get_annots_for_hpo(&self, term_id: &str) -> Vec<MaxoAnnotation> {
         let annots = self.annotation_set.iter()
             .filter(|a|  a.hpo_id() == term_id)
@@ -81,16 +105,6 @@ impl MaxoAnnotationContainer {
     }
 
 
-    pub fn init_from_path(path: &Path) -> Result<MaxoAnnotationContainer, String>
-    {
-        let file = File::open(path).map_err(|e| format!("Failed to open file: {}", e))?;
-        let reader = BufReader::new(file);
-        let lines = reader
-            .lines()
-            .collect::<Result<Vec<String>, _>>()
-            .map_err(|e| format!("Failed to read lines: {}", e))?;
-        Self::new(&lines, path)  
-    }
 
     pub fn annotated_hpo_count(&self) -> usize {
         return self.hpo_id_annotated_set.len();
@@ -100,11 +114,30 @@ impl MaxoAnnotationContainer {
         self.annotation_set.len()
     }
 
+     pub fn input_omitted_map(filename: &PathBuf) -> HashMap<String, String> {
+        let mut omit_map: HashMap<String, String> = HashMap::new();
+        let file = match File::open(&filename) {
+            Ok(f) => f,
+            Err(_) => return omit_map,
+        };  
+        let reader = io::BufReader::new(file);
+        for line in reader.lines() {
+            let line = line.unwrap();
+            let mut parts = line.split('\t'); 
+            if let (Some(key), Some(value)) = (parts.next(), parts.next()) {
+                omit_map.insert(key.to_string(), value.to_string());
+            }
+        }
+        omit_map
+    }
 
+    pub fn omit_term(&mut self, term: TermDto) {
+        self.omitted_map.insert(term.tid(), term.label());
+    }
 
-    pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>, cannot_annote: &HashMap<String,String>) -> Result<String, String> {
+    pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>) -> Result<String, String> {
         for term_id in hpo.iter_descendant_ids(&PHENOTYPIC_ABNORMALITY) {
-            if cannot_annote.contains_key(&term_id.to_string()) {
+            if self.omitted_map.contains_key(&term_id.to_string()) {
                 continue;
             }
             if ! self.hpo_id_annotated_set.contains(term_id) {
@@ -143,8 +176,14 @@ impl MaxoAnnotationContainer {
         annot_list
     }
 
+    pub fn serialize(&self) -> Result<(),String> {
+        self.serialize_annots().map_err(|e| e.to_string())?;
+        self.serialize_omits().map_err(|e| e.to_string())?;
+        Ok(())
+    }
 
-    pub fn write_to_file(&self) -> std::io::Result<()> {
+
+    pub fn serialize_annots(&self) -> std::io::Result<()> {
         let file = File::create(self.path.clone())?; 
         let mut writer = BufWriter::new(file);
         let annot_list = self.get_sorted_annotations();
@@ -157,6 +196,17 @@ impl MaxoAnnotationContainer {
         }
         Ok(())
     }
+
+    fn serialize_omits(&self) -> std::io::Result<()> {
+        let file = File::create(self.omitted_file.clone())?; 
+        let mut writer = BufWriter::new(file);
+        for (key, value) in &self.omitted_map {
+            writeln!(writer, "{}\t{}", key, value)?; 
+        }
+        Ok(())
+    }
+
+
 
     pub fn update_annotations(&mut self, annotation_list: Vec<MaxoAnnotation>) {
         self.annotation_set = annotation_list.into_iter().collect();

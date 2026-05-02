@@ -4,6 +4,9 @@ use ontolius::{TermId, common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{Hierarchy
 use tauri_plugin_fs::FilePath;
 
 use super::{annotation_qc::AnnotationQc, maxo_annotation_container::MaxoAnnotationContainer, maxo_relation::MaxoRelation};
+use tauri::{AppHandle, Emitter};
+use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_ontology_from_str}, settings::settings::Settings}; 
+use std::sync::Mutex;
 
 
 /// Main structure to contain information about annotating HPO terms to MAxO "diagnostic" terms
@@ -15,17 +18,12 @@ pub struct Maxolyzer {
     annotation_container: Option<MaxoAnnotationContainer>,
     hpo_auto_complete: Vec<String>,
     maxo_auto_complete: Vec<String>,
-    /// Number of annotations at start of session or at the last save operation
-    n_existing_annots: usize,
-    /// Set of terms we cannot annotate for now because the MAxO term is lacking
-    not_annotatable_hpo_id_map: HashMap<String, String>
 }
 
 
 impl Maxolyzer {
     pub fn new() -> Self {
         let settings = Settings::default();
-        let non_annotate = settings.get_omitted_map();
         let hp_json = settings.get_hp_json_path().ok();
         let maxo_json = settings.get_maxo_json_path().ok();
         let annot_file = settings.get_annotation_file_path().ok();
@@ -36,8 +34,6 @@ impl Maxolyzer {
             annotation_container: None,
             hpo_auto_complete: vec![],
             maxo_auto_complete: vec![],
-            n_existing_annots: 0,
-            not_annotatable_hpo_id_map: non_annotate
         };
         if let Some(hppath) = hp_json {
             if let Ok(hpo) = load_ontology_from_str(&hppath) {
@@ -59,6 +55,8 @@ impl Maxolyzer {
             let file_path: FilePath = tauri_plugin_fs::FilePath::Path(PathBuf::from(&annotf));
             let _ = maxolyzer.load_annots(file_path);
 
+        } else {
+            eprintln!("Annotation file path not set");
         }
         return maxolyzer;
     }
@@ -76,11 +74,19 @@ impl Maxolyzer {
     }
 
     pub fn load_annots(&mut self, file: FilePath ) -> Result<(), String> {
-        let path = file.as_path().ok_or("No file selected")?;
-        let maxo_annot_cont = MaxoAnnotationContainer::init_from_path(path)?;
-        self.n_existing_annots = maxo_annot_cont.annotation_count();
+        let path_option = file.as_path();
+        let path: PathBuf = path_option
+        .map(|p| p.to_path_buf())
+        .ok_or_else(|| {
+            let err = format!("Failed to convert {} to a valid path", file.to_string());
+            eprintln!("CRITICAL: {}", err);
+            err
+        })?;
+        let omit_path = Settings::get_omit_file_path()?;
+        
+        let maxo_annot_cont = MaxoAnnotationContainer::from_paths(&path, &omit_path)?;
         self.annotation_container = Some(maxo_annot_cont);
-        self.settings.set_annotation_path(&file.to_string());
+        self.settings.set_annotation_path(&file.to_string())?;
         Ok(())
     }
 
@@ -182,6 +188,11 @@ impl Maxolyzer {
         rows.push(vec!["Diagnostic MAxO/HPO annotations".to_string(), format!("{n_maxo_annots}")]);
         let n_hpo_ann = self.n_annotated_hpo_terms();
         rows.push(vec!["Annotated HPOs".to_string(), format!("{n_hpo_ann}")]);
+        if let Ok(annot_file) = self.settings.get_annotation_file_path() {
+            rows.push(vec!["Annotation file".to_string(), annot_file.to_string()]);
+        } else {
+            rows.push(vec!["Annotation file".to_string(), "n/a".to_string()]);
+        }
         let n_maxo = self.maxo_n_terms();
         rows.push(vec!["MAxO terms".to_string(), format!("{n_maxo}")]);
         rows
@@ -208,7 +219,7 @@ impl Maxolyzer {
                 match &self.hpo {
                     Some(hpo) => {
                         let hpo_clone = hpo.clone();
-                        return container.get_next_unannotated_hpo(hpo_clone, &self.not_annotatable_hpo_id_map);
+                        return container.get_next_unannotated_hpo(hpo_clone);
                     } 
                     None => return Err(format!("HPO not initialized")),
                 }
@@ -313,15 +324,12 @@ impl Maxolyzer {
         match &self.annotation_container {
             Some(container) => {
                 let n_total_annots = container.annotation_count();
-                let n_new_annots = n_total_annots - self.n_existing_annots;
-                container.write_to_file().map_err(|e| e.to_string())?;
-                Ok(n_new_annots)
+                container.serialize().map_err(|e| e.to_string())?;
+                Ok(n_total_annots)
             }
             None => Err(format!("Annotations not initialized")),
         }
     }
-
-
 
     pub fn maxo_version(&self) -> String {
         "waiting for ontolius update".to_string()
@@ -402,16 +410,15 @@ impl Maxolyzer {
             Ok(dto) => dto,
             Err(_) => return (),
         };
-        self.not_annotatable_hpo_id_map.insert(hpo_dto.tid(), hpo_dto.label());
-        let _ = self.settings.write_omitted_map(&self.not_annotatable_hpo_id_map);
+        if let Some(ref mut contain) =  self.annotation_container {
+            contain.omit_term(hpo_dto);
+        };
     }
     
 }
 
 
-use tauri::{AppHandle, Emitter};
-use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_ontology, load_ontology_from_str}, settings::settings::Settings}; 
-use std::sync::Mutex;
+
 
 pub fn emit_settings_data_internal(
     app: &AppHandle,

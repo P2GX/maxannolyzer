@@ -8,6 +8,7 @@ import { FormsModule } from '@angular/forms';
 import { NotificationService } from '../services/notification.service';
 import { MaxoAnnotation } from '../models/model';
 import { MatIconModule } from "@angular/material/icon";
+import { AppStatusService } from '../services/app_status_service';
 
 
 
@@ -20,22 +21,9 @@ import { MatIconModule } from "@angular/material/icon";
   styleUrl: './annot.component.scss'
 })
 export class AnnotComponent implements OnInit, OnDestroy {
-    private unlisteners: UnlistenFn[] = [];
-
-  constructor() {
-     effect(() => {
-      const hpo_selection = this.selectedHpoTerm();
-      if (!hpo_selection) {
-        this.hpoAnnotations.set([]);
-        return;
-      }
-     // Assumes format "HP:0001234 - Label"
-      const tid = hpo_selection.split("-")[0].trim();
-      this.fetchAnnotations(tid);
-    });
-  }
-
+  private unlisteners: UnlistenFn[] = [];
   private configService = inject(ConfigService);
+  private appStatus = inject(AppStatusService);
   notificationService = inject(NotificationService)
 
 
@@ -62,6 +50,19 @@ export class AnnotComponent implements OnInit, OnDestroy {
     { label: 'Observable', value: 'is_observable_through' },
     { label: 'Prenatal', value: 'is_prenatally_observable_through' },
   ];
+
+  constructor() {
+     effect(() => {
+      const hpo_selection = this.selectedHpoTerm();
+      if (!hpo_selection) {
+        this.hpoAnnotations.set([]);
+        return;
+      }
+     // Assumes format "HP:0001234 - Label"
+      const tid = hpo_selection.split("-")[0].trim();
+      this.fetchAnnotations(tid);
+    });
+  }
 
   saveAnnotation() {
     this.configService.saveAnnotations();
@@ -148,6 +149,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
       this.notificationService.showError("Cannot submit annotation with empty MAxO term");
       return;
     }
+    this.clearDescendants();
     try {
       const hpId = await this.configService.submitAnnotation(hpoTerm,  maxoTerm, this.selectedRelation(), this.includeDescendants());
       this.selectedHpoTerm.set(hpoTerm);
@@ -159,7 +161,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
     } catch (error) {
       this.notificationService.showError(`Failed to submit annotation: ${error}.`);
     } finally {
-      this.configService.updateAnnotationStats();
+      this.appStatus.updateAnnotationStats();
     }
   }
 
@@ -172,12 +174,13 @@ export class AnnotComponent implements OnInit, OnDestroy {
       const next_hpo = await this.configService.getNextUnannotatedHpo();
       this.hpoInputString.set(next_hpo.toString());
       this.selectedHpoTerm.set(this.hpoInputString());
+      console.log("OK set" , this.selectedHpoTerm());
     } catch (error) {
         this.notificationService.showError(`Failed to Getting next unannotated HPO ${error}.`);
         this.hpoInputString.set('');
    
     } finally {
-      this.configService.updateAnnotationStats();
+      this.appStatus.updateAnnotationStats();
     }
   }
 
@@ -188,7 +191,8 @@ export class AnnotComponent implements OnInit, OnDestroy {
       this.notificationService.showError("Attempt to skip null HPO term");
       return;
     }
-    this.configService.set_not_annotated_hpo(hpoTerm);
+    this.selectedHpoTerm.set('');
+    this.configService.omit_hpo(hpoTerm);
   }
 
 

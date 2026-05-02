@@ -27,23 +27,10 @@ export class FilesComponent implements OnInit, OnDestroy {
     hpoMessage = this.appStatus.hpoMessage;
     maxoMessage = this.appStatus.maxoMessage;
     annotsMessage = this.appStatus.annotsMessage;
-    tableData = this.configService.tableData;
+    tableData = this.appStatus.descriptiveStatsTableData;
 
     async ngOnInit() {
-      this.unlisteners.push(await listen('updateTable', (event) => {
-          this.ngZone.run(() => {
-              if (event.payload && Array.isArray(event.payload)) {
-              const newData = (event.payload as string[][]).map(([col1, col2]) => ({ 
-                  col1, 
-                  col2 
-              }));
-              this.tableData.set(newData);
-              }
-          });
-      }));
-
-      // Initial refresh of stats
-      this.configService.updateAnnotationStats();
+     
     }
 
 
@@ -54,7 +41,7 @@ export class FilesComponent implements OnInit, OnDestroy {
     } catch (error) {
       console.error("Failed to call load_hpo:", error);
     }  finally {
-      this.configService.updateAnnotationStats();
+      this.appStatus.updateAnnotationStats();
     }
   }
   
@@ -66,7 +53,7 @@ export class FilesComponent implements OnInit, OnDestroy {
     } catch (error) {
       console.error("Failed to call load_maxo:", error);
     } finally {
-      this.configService.updateAnnotationStats();
+      this.appStatus.updateAnnotationStats();
     }
   }
 
@@ -77,7 +64,7 @@ export class FilesComponent implements OnInit, OnDestroy {
     } catch (error) {
       console.error("Failed to call load_annots:", error);
     } finally {
-      this.configService.updateAnnotationStats();
+      this.appStatus.updateAnnotationStats();
     }
   }
 

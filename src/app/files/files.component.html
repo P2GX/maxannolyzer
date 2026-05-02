@@ -43,7 +43,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (row of tableData(); track row) {
+        @for (row of tableData(); track row.col1) {
           <tr>
             <td class="category-name">{{ row.col1 }}</td>
             <td class="count-value">{{ row.col2 }}</td>
