@@ -14,7 +14,6 @@ import { MatDialog } from "@angular/material/dialog";
 export class AppStatusService {
     private ngZone = inject(NgZone);
     private notificationService = inject(NotificationService);
-    private configService = inject(ConfigService);
     private readonly appWindow = getCurrentWindow();
     private dialog = inject(MatDialog);
 

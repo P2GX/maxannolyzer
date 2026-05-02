@@ -1,4 +1,4 @@
-use std::{collections::{HashMap},  sync::Arc};
+use std::{collections::HashMap, path::PathBuf, sync::Arc};
 
 use ontolius::{common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{csr::FullCsrOntology, HierarchyWalks, OntologyTerms}, term::MinimalTerm, TermId};
 use tauri_plugin_fs::FilePath;
@@ -26,7 +26,10 @@ impl Maxolyzer {
     pub fn new() -> Self {
         let settings = Settings::default();
         let non_annotate = settings.get_omitted_map();
-        Self {
+        let hp_json = settings.get_hp_json_path().ok();
+        let maxo_json = settings.get_maxo_json_path().ok();
+        let annot_file = settings.get_annotation_file_path().ok();
+        let mut maxolyzer = Self {
             settings: settings,
             hpo: None,
             maxo: None,
@@ -35,8 +38,25 @@ impl Maxolyzer {
             maxo_auto_complete: vec![],
             n_existing_annots: 0,
             not_annotatable_hpo_id_map: non_annotate
+        };
+        if let Some(hpo) = hp_json.and_then(|p| load_ontology_from_str(&p).ok()) {
+            let hpo_arc = Arc::new(hpo);
+            maxolyzer.hpo = Some(hpo_arc.clone());
+            maxolyzer.initialize_hpo_autocomplete();
+        };
+        if let Some(maxo) = maxo_json.and_then(|p| load_ontology_from_str(&p).ok()) {
+            let maxo_arc = Arc::new(maxo);
+            maxolyzer.maxo = Some(maxo_arc.clone());
+            maxolyzer.initialize_maxo_autocomplete();
+        };
+        if let Some(annotf) = annot_file {
+            let file_path: FilePath = tauri_plugin_fs::FilePath::Path(PathBuf::from(annotf));
+            let _ = maxolyzer.load_annots(file_path);
         }
+        return maxolyzer;
     }
+
+ 
 
     pub fn set_hpo(&mut self, hpo: Arc<FullCsrOntology>) {
         self.hpo = Some(hpo);
@@ -341,7 +361,7 @@ impl Maxolyzer {
 
 
 use tauri::{AppHandle, Emitter};
-use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, settings::settings::Settings}; 
+use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_ontology, load_ontology_from_str}, settings::settings::Settings}; 
 use std::sync::Mutex;
 
 pub fn emit_settings_data_internal(

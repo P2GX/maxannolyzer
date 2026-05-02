@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use ontolius::{io::OntologyLoaderBuilder, ontology::csr::FullCsrOntology};
 use tauri_plugin_fs::FilePath;
 
@@ -16,4 +18,9 @@ pub fn load_ontology(file_path: FilePath) -> Result<FullCsrOntology, String> {
             return Err(format!("{file_path} is invalid"));
         },
     }
+}
+
+pub fn load_ontology_from_str(file: &str) -> Result<FullCsrOntology, String> {
+    let file_path: FilePath = tauri_plugin_fs::FilePath::Path(PathBuf::from(file));
+    load_ontology(file_path)
 }

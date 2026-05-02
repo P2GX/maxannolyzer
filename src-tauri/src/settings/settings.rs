@@ -15,6 +15,7 @@ pub struct Settings {
     omitted_map_file: Option<String>,
     hp_json_file: Option<String>,
     maxo_json_file: Option<String>,
+    annotation_file: Option<String>,
     user_name: Option<String>,
     orcid_id: Option<String>
 }
@@ -26,6 +27,7 @@ impl Settings {
             omitted_map_file: None,
             hp_json_file: None,
             maxo_json_file: None,
+            annotation_file: None,
             user_name: None,
             orcid_id: None,
         }
@@ -36,13 +38,15 @@ impl Settings {
         let dirpath = Self::settings_directory_path()?;
         let omitmap = self.get_omitted_map();
         let n_omit = omitmap.len();
-        let hppath = self.get_hp_json_path()?;
-        let maxopath = self.get_maxo_json_path()?;
-        let orcid = self.get_orcid()?;
+        let hppath = self.hp_json_file.clone().unwrap_or("n/a".to_string());
+        let maxopath = self.maxo_json_file.clone().unwrap_or("n/a".to_string());
+        let annotpath = self.annotation_file.clone().unwrap_or("n/a".to_string());
+        let orcid = self.orcid_id.clone().unwrap_or("n/a".to_string());
         settings.insert("Settings directory".to_string(), dirpath.to_string_lossy().to_string());
         settings.insert("Omitted HPO terms".to_string(), format!("{n_omit}"));
         settings.insert("HP json file".to_string(), hppath);
         settings.insert("MAXO json file".to_string(), maxopath);
+        settings.insert("Annotation file".to_string(), annotpath);
         settings.insert("App Version".to_string(), env!("CARGO_PKG_VERSION").to_string());
         settings.insert("ORCID".to_string(), orcid);
 
@@ -108,6 +112,14 @@ impl Settings {
         match &self.maxo_json_file {
             Some (json) => Ok(json.clone()),
             None => Err(format!("maxo.json file not initialized"))
+        }
+    }
+
+    pub fn get_annotation_file_path(&self) -> Result<String, String> {
+        match &self.annotation_file {
+            Some(annot) => Ok(annot.clone()),
+            None => Err("Annotation file not initialized".to_string())
+            
         }
     }
 
