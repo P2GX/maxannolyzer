@@ -1,28 +1,19 @@
 # MaxAnnolyzer
 Curating MAxO HPO Diagnostic Annotations.
 
-## Run the GUI application in development mode
+This application is intended for internal use by the HPO team, but feel welcome to use or adapt this code if it suits your needs.
+
+## Installation
+Run the following code:
 ```bash 
-npm run tauri dev
+npm run tauri build
 ```
+This will open a typical Macintosh installer if you are on a Mac machine. Pull the app into the Applications folder.
 
-Also see the [documention](https://p2gx.github.io/maxannolyzer/).
+The app can then be started by enter "maxannalyzer" into the Spotlight (search) bar of the max.
+
+For further information, see the [documention](https://p2gx.github.io/maxannolyzer/).
 
 
 
 
-In  tauri.conf.json
-app:
- "withGlobalTauri": true, =>
-  gives the app access to tauri API via
-    const invoke = window.__TAURI__.core.invole*/
-
-tailwind
-Run this in your Angular project's root (the one with package.json):
-npm install -D tailwindcss postcss autoprefixer
-npx tailwindcss init
-
-adapt the tailwind.config.js file that is generate
-content: [
-    "./src/**/*.{html,ts}",
-  ],

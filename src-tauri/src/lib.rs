@@ -305,7 +305,6 @@ fn save_annotations<R: Runtime>(
         let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let n_new_annots = maxolyzer_guard.save_annotations()?;
         let _ = app.emit("added_term", format!("Saved {n_new_annots} new annotations."));
-
         Ok(())
 }
 
@@ -317,20 +316,9 @@ fn cleanup_qc(
         let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         let qc_entries = maxolyzer_guard.cleanup_qc();
         /* 
-        if let Some(window) = option {
-            let _ = window.set_focus();
-        } else {
-            WebviewWindowBuilder::new(
-                &app,
-                "qc_window",
-                WebviewUrl::External(url)
-            )
-            .build()
-            .unwrap();
-        }*/
+        */
         Ok(qc_entries)
 }
-
 
 
 

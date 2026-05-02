@@ -1,0 +1,239 @@
+import { Component, OnInit, OnDestroy, signal, inject, effect } from '@angular/core';
+import { HpoAutocompleteComponent } from '../hpoautocomplete/hpoautocomplete.component';
+import { CommonModule } from '@angular/common';
+import { listen, UnlistenFn } from "@tauri-apps/api/event";
+import { MaxoAutocompleteComponent } from "../maxoautocomplete/maxoautocomplete.component";
+import { ConfigService } from '../services/config.service';
+import { FormsModule } from '@angular/forms';
+import { NotificationService } from '../services/notification.service';
+import { MaxoAnnotation } from '../models/model';
+import { MatIconModule } from "@angular/material/icon";
+
+
+
+
+@Component({
+  selector: 'app-annot',
+  standalone: true,
+  imports: [HpoAutocompleteComponent, MaxoAutocompleteComponent, CommonModule, FormsModule, MatIconModule],
+  templateUrl: './annot.component.html',
+  styleUrl: './annot.component.scss'
+})
+export class AnnotComponent implements OnInit, OnDestroy {
+    private unlisteners: UnlistenFn[] = [];
+
+  constructor() {
+     effect(() => {
+      const hpo_selection = this.selectedHpoTerm();
+      if (!hpo_selection) {
+        this.hpoAnnotations.set([]);
+        return;
+      }
+     // Assumes format "HP:0001234 - Label"
+      const tid = hpo_selection.split("-")[0].trim();
+      this.fetchAnnotations(tid);
+    });
+  }
+
+  private configService = inject(ConfigService);
+  notificationService = inject(NotificationService)
+
+
+  showAddedTerm: boolean = false;
+  lastMaxoTerm: string = '';
+
+  selectedHpoTerm = signal<string>('');
+  selectedMaxoTerm = signal("");
+  hpoAnnotations = signal<MaxoAnnotation[]>([]);
+  isSearching = signal<boolean>(false);
+
+  
+  unlisten: UnlistenFn | undefined;
+
+  hpoInputString = signal('');
+  maxoInputString = signal('');
+  readonly default_relation: string = "is_observable_through";
+  readonly prenatal_relation: string = "";
+  selectedRelation = signal(this.default_relation); 
+  // for the radio button, controls whether we also add annotations for the descendants of an HPO term
+  includeDescendants = signal(false);
+
+  relationOptions: { label: string; value: string }[] = [
+    { label: 'Observable', value: 'is_observable_through' },
+    { label: 'Prenatal', value: 'is_prenatally_observable_through' },
+  ];
+
+  saveAnnotation() {
+    this.configService.saveAnnotations();
+    this.notificationService.showSuccess("Saved annotations");
+  }
+
+ 
+
+
+  async ngOnInit() {
+     this.unlisteners.push(await listen('annotAdded', (event) => {
+       this.notificationService.showSuccess(String(event.payload));
+    }));
+  }
+
+  clearMaxo() {
+     this.selectedMaxoTerm.set('');
+  }
+
+  onSelectedHpo($event: string) {
+    this.selectedHpoTerm.set($event);
+  }
+
+  onSelectedMaxo($event: string) {
+    console.log("onSelectedMaxo", $event);
+    this.selectedMaxoTerm.set($event);
+  } 
+
+  resetHpo() {
+    this.selectedHpoTerm.set('');
+}
+
+  clearHpo() {
+    this.hpoInputString.set('');
+    this.selectedHpoTerm.set('');
+  }
+
+  clearDescendants() {
+      this.includeDescendants.set(false);
+  }
+
+  clearPrenatal() {
+      this.selectedRelation.set(this.default_relation);
+  }
+
+
+
+  async fetchAnnotations(tid: string) {
+    if (!tid) return;
+    this.isSearching.set(true);
+    try {
+      const result = await this.configService.getAnnotsForHpo(tid);
+      const currentSelection = this.selectedHpoTerm();
+      if (currentSelection && currentSelection.startsWith(tid)) {
+        this.hpoAnnotations.set(result);
+      }
+    } catch (error) {
+      this.hpoAnnotations.set([]);
+      this.notificationService.showError(`Could not retrieve annotations for ${tid}:${error}.`)
+    } finally {
+      this.isSearching.set(false);
+    }
+  }
+
+  deleteAnnotation(annot: MaxoAnnotation) {
+    this.notificationService.showError("Delete annotation not implemented")
+  }
+
+  
+
+  ngOnDestroy() {
+    if (this.unlisten) this.unlisten();
+  }
+
+  async submitAnnotation() {
+    console.log(`submitAnnotation HPO=${this.selectedHpoTerm()} maxo=${this.selectedMaxoTerm()} relation=${this.selectedRelation}`);
+    const hpoTerm = this.selectedHpoTerm();
+    if (!hpoTerm) {
+      this.notificationService.showError("Cannot submit annotation with null HPO term");
+      return;
+    }
+    const maxoTerm = this.selectedMaxoTerm();
+    if (! maxoTerm) {
+      this.notificationService.showError("Cannot submit annotation with empty MAxO term");
+      return;
+    }
+    try {
+      const hpId = await this.configService.submitAnnotation(hpoTerm,  maxoTerm, this.selectedRelation(), this.includeDescendants());
+      this.selectedHpoTerm.set(hpoTerm);
+      this.lastMaxoTerm = this.selectedMaxoTerm();
+      this.selectedMaxoTerm.set('');
+      this.maxoInputString.set('');
+      this.fetchAnnotations(hpId);
+      this.notificationService.showSuccess("Submitted annotation");
+    } catch (error) {
+      this.notificationService.showError(`Failed to submit annotation: ${error}.`);
+    } finally {
+      this.configService.updateAnnotationStats();
+    }
+  }
+
+
+
+  async getNextUnannotated() {
+    try {
+      console.log("Getting next unannotated HPO");
+      this.hpoInputString.set('');
+      const next_hpo = await this.configService.getNextUnannotatedHpo();
+      this.hpoInputString.set(next_hpo.toString());
+      this.selectedHpoTerm.set(this.hpoInputString());
+    } catch (error) {
+        this.notificationService.showError(`Failed to Getting next unannotated HPO ${error}.`);
+        this.hpoInputString.set('');
+   
+    } finally {
+      this.configService.updateAnnotationStats();
+    }
+  }
+
+  /* Skip an HPO term that we cannot now annotate - we need a new MAXO term for instance. */
+  skipHpo() {
+    const hpoTerm = this.selectedHpoTerm();
+    if (! hpoTerm) {
+      this.notificationService.showError("Attempt to skip null HPO term");
+      return;
+    }
+    this.configService.set_not_annotated_hpo(hpoTerm);
+  }
+
+
+
+  useLastMAxO() {
+      console.log("Use last maxo: ", this.lastMaxoTerm);
+      this.maxoInputString.set(this.lastMaxoTerm);
+  }
+
+  setClinicalAssessmentMAxO() {
+      const clinicalAssessment = "clinical assessment"
+      this.maxoInputString.set(clinicalAssessment);
+  }
+
+  getHpoId(term: string): string {
+    if (!term) return '';
+    return term.split(' ')[0]; // Takes "HP:6001373" from the string
+  }
+
+   async generatePrompt(): Promise<void> {
+    const hpoLabel = this.selectedHpoTerm();
+    if (!hpoLabel) {
+      this.notificationService.showError("Cannot generate prompt without selected HPO term");
+      return;
+    }
+    const promptTemplate = `You are a senior clinical geneticist and medical informaticist specializing in the Human Phenotype Ontology (HPO).
+
+Task: For the HPO term ${hpoLabel}, identify the top 3 gold-standard diagnostic examinations used to clinically confirm or evaluate this phenotype. 
+
+Requirements:
+1. Diagnostic Modality: Name the specific test (e.g., Dynamic Expiratory CT, Electromyography).
+
+2. Clinical Rationale: Briefly explain why this is the preferred modality for this specific HPO term.
+
+3. Evidence: Provide at least one peer-reviewed PMID reference supporting the use of this modality for this phenotype.`;
+    if (!promptTemplate) return;
+    try {
+      const jsonString = JSON.stringify(promptTemplate, null, 2);
+      // Use the standard Web Clipboard API
+      await navigator.clipboard.writeText(jsonString);
+      //this.copySuccess.set(true);
+      //setTimeout(() => this.copySuccess.set(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy!', err);
+    }
+  }
+
+}

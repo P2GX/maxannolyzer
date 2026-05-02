@@ -1,0 +1,93 @@
+<h1 class="main-title">MAxO &rarr; HPO Annotator</h1>
+
+<div class="search-section">
+  <!-- Anchor: The MAxO Term -->
+  @if (selectedMaxoTerm()) {
+    <div class="status-indicator">
+      <p class="status-text">
+        Annotating MAxO: <span class="highlight">{{ selectedMaxoTerm() }}</span>
+      </p>
+      <button (click)="resetMaxo()" class="btn-reset">Change MAxO Term</button>
+    </div>
+  } @else {
+    <div class="autocomplete-wrapper">
+      <app-maxoautocomplete
+        [(value)]="maxoInputString"
+        (selected)="onSelectedMaxo($event)"
+      ></app-maxoautocomplete>
+      <p class="helper-text">Select a MAxO term to view/add HPO associations.</p>
+    </div>
+  }
+
+  <!-- Existing Associations Table -->
+  <div class="annotation-results">
+    @if (isSearching()) {
+      <p class="helper-text">Loading associated HPOs...</p>
+    } @else if (maxoAnnotations().length > 0) {
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>HPO ID</th>
+              <th>HPO Label</th>
+              <th>Relation</th>
+              <th>Creator</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (annot of maxoAnnotations(); track $index) {
+              <tr>
+                <td class="mono">{{ annot.hpoId }}</td>
+                <td>{{ annot.hpoLabel }}</td>
+                <td><span class="badge" [className]="'badge-' + annot.relation">{{ annot.relation }}</span></td>
+                <td class="text-muted">{{ annot.creatorId }}</td>
+                <td>
+                  <button class="btn-icon delete"><mat-icon>delete</mat-icon></button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (selectedMaxoTerm()) {
+      <p class="helper-text">No HPO terms linked to this MAxO term yet.</p>
+    }
+  </div>
+
+  <!-- The HPO to add -->
+  <div class="add-section" [class.disabled]="!selectedMaxoTerm()">
+    <app-hpoautocomplete 
+      [(value)]="hpoInputString"
+      (selected)="onSelectedHpo($event)">
+    </app-hpoautocomplete>
+    <p class="helper-text">Selected HPO: {{ selectedHpoTerm() }}</p>
+  </div>
+</div>
+
+<div class="actions-container">
+  <div class="controls-row">
+    <div class="controls-left">
+      <button (click)="submitAnnotation()" class="btn btn-submit" [disabled]="!selectedHpoTerm()">
+        Link HPO to MAxO
+      </button>
+
+      <div class="option-group">
+        <span class="label">Relation:</span>
+        @for (option of relationOptions; track option.value) {
+          <label class="radio-label">
+            <input type="radio" 
+                  [value]="option.value" 
+                  [checked]="selectedRelation() === option.value" 
+                  (change)="selectedRelation.set(option.value)" />
+            <span>{{ option.label }}</span>
+          </label>
+        }
+      </div>
+    </div>
+
+    <div class="controls-right">
+      <button (click)="saveAnnotation()" class="btn btn-primary">Save Changes</button>
+    </div>
+  </div>
+</div>
