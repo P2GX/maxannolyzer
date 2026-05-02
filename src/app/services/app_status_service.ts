@@ -1,9 +1,8 @@
-import { computed, inject, Injectable, NgZone, signal } from "@angular/core";
-import { ConfigService } from "./config.service";
+import { computed, inject, Injectable, NgZone, OnDestroy, signal } from "@angular/core";
 import { NotificationService } from "./notification.service";
 import { defaultStatusDto, StatusDto } from "../models/settings-dto";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { ask } from '@tauri-apps/plugin-dialog';
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OrcidDialogComponent } from "../start/orcid-dialog.component";
@@ -11,31 +10,51 @@ import { MatDialog } from "@angular/material/dialog";
 
 
 @Injectable({ providedIn: 'root' })
-export class AppStatusService {
+export class AppStatusService implements OnDestroy {
     private ngZone = inject(NgZone);
     private notificationService = inject(NotificationService);
     private readonly appWindow = getCurrentWindow();
     private dialog = inject(MatDialog);
+    private unlisteners: UnlistenFn[] = [];
 
     hasUnsavedWork = signal(false);
     state = signal<StatusDto>(defaultStatusDto());
+    hpoMessage = computed(() => {
+      const { hpoLoaded, hpoVersion } = this.state();
+      return hpoLoaded && hpoVersion ? `HPO: version ${hpoVersion}` : "Not initialized";
+    });
+
+    maxoMessage = computed(() => {
+      const { maxoLoaded, maxoVersion } = this.state();
+      return maxoLoaded && maxoVersion ? `MAxO: version ${maxoVersion}` : "Not initialized";
+    });
+
+    annotsMessage = computed(() => {
+      const { annotsLoaded, nAnnots } = this.state();
+      // Using nAnnots here as it's the primary "status" metric for annotations
+      return annotsLoaded ? `Annotations: n=${nAnnots}` : "Not initialized";
+    });
+
     orcidReady = computed(() => {
         const pattern = /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/;
         const orc = this.state().biocuratorOrcid;
-        if (! orc) return false;
-        return pattern.test(orc);
+        return orc ?  pattern.test(orc) : false;
     });
 
     constructor() {
-        this.init();
-        this.setupListeners();
-        this.listen_close();
+      this.init();
     }
 
     private async init() {
-        try {
+      this.updateStatus();
+      this.setupListeners();
+      this.listen_close();
+    }
+
+    private async updateStatus() {
+      try {
         const status: StatusDto = await invoke('get_status_dto');
-        this.state.set(status);
+        this.ngZone.run(() => this.state.set(status));
         } catch (err) {
         console.error("Failed to fetch initial backend status", err);
         }
@@ -56,37 +75,13 @@ export class AppStatusService {
     }
 
     private async setupListeners() {
-    /*
-    await listen("hpo-load-event", (event) => {
-      const { status, message, data } = event.payload as { 
-        status: 'loading' | 'success' | 'error' | 'cancel', 
-        message?: string, 
-        data?: StatusDto 
-      };
-
-      this.ngZone.run(() => {
-        switch (status) {
-          case 'loading':
-            this.hpoLoading.set(true);
-            break;
-          case 'success':
-            this.hpoLoading.set(false);
-            if (data) {
-              this.state.set(data);
-            }
-            this.configService.resetPtTemplate();
-            break;
-          case 'error':
-            this.hpoLoading.set(false);
-            this.notificationService.showError(message || 'Unknown error');
-            break;
-          case 'cancel':
-            this.hpoLoading.set(false);
-            break;
+      const events = ['loadedHPO', 'loadedMAxO', 'loadedAnnots'];
+      for (const eventName of events) {
+            const unlisten = await listen(eventName, () => {
+                this.updateStatus(); // updateStatus handles the ngZone.run now
+            });
+            this.unlisteners.push(unlisten);
         }
-      });
-    });
-    */
   }
 
      async saveCurrentOrcid(orcid: string): Promise<null> {
@@ -111,18 +106,9 @@ export class AppStatusService {
         currentOrcid: currentOrcid
       }
     });
-    dialogRef.afterClosed().subscribe(result => {
+    dialogRef.afterClosed().subscribe(async (result) => {
       if (!result) return;
-      this.ngZone.run(async () => {
-        try {
-            this.state.update(currentStatus => ({
-                ...currentStatus,
-                biocuratorOrcid: result // Assuming result is string | null
-            }));
-        } catch(err) {
-          this.notificationService.showError("Could not save ORCID");
-        }
-      });
+      await this.saveCurrentOrcid(result);
     });
   }
 
@@ -131,6 +117,10 @@ export class AppStatusService {
             ...currentStatus,
             biocuratorOrcid: orcid 
         }));
+    }
+
+    ngOnDestroy() {
+      this.unlisteners.forEach(fn => fn());
     }
 
 }

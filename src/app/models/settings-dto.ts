@@ -25,8 +25,14 @@ export interface StatusDto {
   maxoJsonPath: string | null;
   maxoVersion: string | null;
   nMaxoTerms: number;
+  annotsLoaded: boolean;
+  nAnnots: number;
+  annotsPath: string | null;
   biocuratorOrcid: string | null;
 }
+
+
+
 
 export function defaultStatusDto(): StatusDto {
     return {
@@ -38,6 +44,9 @@ export function defaultStatusDto(): StatusDto {
       maxoJsonPath: null,
       maxoVersion: null,
       nMaxoTerms: 0,
+      annotsLoaded: false,
+      nAnnots : 0,
+      annotsPath: null,
       biocuratorOrcid: null
     };
 }

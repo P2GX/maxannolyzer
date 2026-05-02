@@ -1,6 +1,6 @@
 use std::{collections::HashMap, path::PathBuf, sync::Arc};
 
-use ontolius::{common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{csr::FullCsrOntology, HierarchyWalks, OntologyTerms}, term::MinimalTerm, TermId};
+use ontolius::{TermId, common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{HierarchyWalks, MetadataAware, OntologyTerms, csr::FullCsrOntology}, term::MinimalTerm};
 use tauri_plugin_fs::FilePath;
 
 use super::{annotation_qc::AnnotationQc, maxo_annotation_container::MaxoAnnotationContainer, maxo_relation::MaxoRelation};
@@ -58,7 +58,7 @@ impl Maxolyzer {
         if let Some(annotf) = annot_file {
             let file_path: FilePath = tauri_plugin_fs::FilePath::Path(PathBuf::from(&annotf));
             let _ = maxolyzer.load_annots(file_path);
-            let _ = maxolyzer.settings.set_annotation_path(&annotf);
+
         }
         return maxolyzer;
     }
@@ -80,6 +80,7 @@ impl Maxolyzer {
         let maxo_annot_cont = MaxoAnnotationContainer::init_from_path(path)?;
         self.n_existing_annots = maxo_annot_cont.annotation_count();
         self.annotation_container = Some(maxo_annot_cont);
+        self.settings.set_annotation_path(&file.to_string());
         Ok(())
     }
 
@@ -223,16 +224,35 @@ impl Maxolyzer {
 
     pub fn get_status_dto(&self) -> Result<StatusDto, String> {
         let settings = &self.settings;
+        let mut hp_version: Option<String> = None;
+        let mut n_hp = 0;
+        if let Some(hpo) = &self.hpo {
+            hp_version = Some(hpo.version().to_string());
+            n_hp = hpo.len();
+        };
+        let mut maxo_version: Option<String> = None;
+        let mut n_maxo = 0;
+        if let Some(maxo) = &self.maxo {
+            maxo_version = Some(maxo.version().to_string());
+            n_maxo = maxo.len();
+        };
+        let mut n_annots = 0;
+        if let Some(anncont) = &self.annotation_container {
+            n_annots = anncont.annotation_count();
+        };
         let status = StatusDto {
-            hpo_loaded: false,
+            hpo_loaded: self.hpo.is_some(),
             hpo_json_path: settings.get_hp_json_path().ok(),
-            hpo_version: None,
-            n_hpo_terms: 0,
-            maxo_loaded: false,
+            hpo_version: hp_version,
+            n_hpo_terms: n_hp,
+            maxo_loaded: self.maxo.is_some(),
             maxo_json_path: settings.get_maxo_json_path().ok(),
-            maxo_version: None,
-            n_maxo_terms: 0,
+            maxo_version: maxo_version,
+            n_maxo_terms: n_maxo,
             biocurator_orcid: settings.get_orcid().ok(),
+            annots_loaded: self.annotation_container.is_some(),
+            n_annots: n_annots,
+            annots_path: settings.get_annotation_file_path().ok(),
         };
         Ok(status)
     }

@@ -11,9 +11,7 @@ import { NotificationService } from './notification.service';
 })
 export class ConfigService {
   notificationService = inject(NotificationService);
-  hpoMessage = signal("not initialized");
-  maxoMessage = signal("not initialized");
-  annotsMessage = signal("not initialized");
+  
   tableData = signal<TableRow[]>([]);
 
 

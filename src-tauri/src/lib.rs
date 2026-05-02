@@ -337,6 +337,6 @@ fn set_not_annotated_hpo<R: Runtime>(
 fn get_status_dto(singleton: State<'_, Arc<Mutex<Maxolyzer>>>)
 -> Result<StatusDto, String> {
     let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
-    let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+    let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
     maxolyzer_guard.get_status_dto()
 }
