@@ -1,26 +1,33 @@
 <div class="welcome-container">
-  <h1>Welcome to Maxo Annolyzer</h1>
-  <p class="subtitle">Follow these steps to begin your analysis:</p>
+  <header>
+    <h1>Maxo Annolyzer</h1>
+    <p class="subtitle">Set ORCID id, load files, and curate!</p>
+  </header>
 
 
   <div class="instruction-card">
-    <mat-icon>info</mat-icon>
+    <mat-icon>fingerprint</mat-icon> <!-- Changed to fingerprint for a unique look -->
     <div class="text">
-      <h3>Set Biocurator (ORCID) identifier</h3>
-       <button (click)="setBiocuratorOrcid()" 
-                class="orcid-btn">
-                    <mat-icon class="scale-75">account_circle</mat-icon>
-                    {{ biocuratorOrcid() || 'Set ORCID' }}
-            </button>
+      <h3>Biocurator Identifier</h3>
+      <p>Your ORCID is required.</p>
+       <button (click)="setBiocuratorOrcid()" class="orcid-btn">
+          <mat-icon style="font-size: 18px; width: 18px; height: 18px;">account_circle</mat-icon>
+          {{ biocuratorOrcid() || 'Set ORCID' }}
+       </button>
     </div>
   </div>
 
+
   <div class="instruction-card">
-    <mat-icon>info</mat-icon>
+    <mat-icon>description</mat-icon>
     <div class="text">
-      <h3>1. Initialize Input Files</h3>
-      <p>Go to the <strong>Files</strong> page using the sidebar to upload or select your data source.</p>
-      <button mat-flat-button color="primary" routerLink="/files">
+      <h3>Initialize Input Files</h3>
+      <p>Select/Update hp.json, maxo.json, and maxo_diagnostic_annotations.tsv files.</p>
+      <button 
+        mat-flat-button 
+        color="primary" 
+        [disabled]="!orcidOk()"
+        routerLink="/files">
         Go to Files
       </button>
     </div>

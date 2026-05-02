@@ -179,6 +179,22 @@ impl Maxolyzer {
         self.settings.get_all_settings()
     }
 
+    pub fn get_status_dto(&self) -> Result<StatusDto, String> {
+        let settings = &self.settings;
+        let status = StatusDto {
+            hpo_loaded: false,
+            hpo_json_path: settings.get_hp_json_path().ok(),
+            hpo_version: None,
+            n_hpo_terms: 0,
+            maxo_loaded: false,
+            maxo_json_path: settings.get_maxo_json_path().ok(),
+            maxo_version: None,
+            n_maxo_terms: 0,
+            biocurator_orcid: settings.get_orcid().ok(),
+        };
+        Ok(status)
+    }
+
     pub fn save_biocurator_orcid(&mut self, orcid: String) -> Result<(), String> {
         self.settings.save_biocurator_orcid(orcid)
     } 
@@ -325,7 +341,7 @@ impl Maxolyzer {
 
 
 use tauri::{AppHandle, Emitter};
-use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, qc_entry::QcReportEntry, term_dto::TermDto}, settings::settings::Settings}; 
+use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, settings::settings::Settings}; 
 use std::sync::Mutex;
 
 pub fn emit_settings_data_internal(

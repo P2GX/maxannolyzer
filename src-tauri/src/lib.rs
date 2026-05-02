@@ -15,7 +15,7 @@ use tauri_plugin_fs::{init};
 use tauri_plugin_dialog::DialogExt;
 use tauri::AppHandle;
 
-use crate::annotation::{maxo_annotation::MaxoAnnotation};
+use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::status::StatusDto};
 use crate::dto::qc_entry::QcReportEntry;
 
 
@@ -35,6 +35,7 @@ pub fn run() {
             get_hpo_autocomplete_terms,
             get_maxo_autocomplete_terms,
             get_next_unannotated_hpo,
+            get_status_dto,
             load_hpo,
             load_maxo,
             load_annots,
@@ -328,4 +329,12 @@ fn set_not_annotated_hpo<R: Runtime>(
         let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         maxolyzer_guard.set_not_annotated(hpo_string);
         let _ = app.emit("clear_gui", "hpo&maxo");
+}
+
+#[tauri::command]
+fn get_status_dto(singleton: State<'_, Arc<Mutex<Maxolyzer>>>)
+-> Result<StatusDto, String> {
+    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+    let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+    maxolyzer_guard.get_status_dto()
 }

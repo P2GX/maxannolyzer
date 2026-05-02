@@ -8,6 +8,8 @@ import { ConfigService } from '../services/config.service';
 import { OrcidDialogComponent } from './orcid-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
 import { NotificationService } from '../services/notification.service';
+import { StatusComponent } from '../status/status.component';
+import { AppStatusService } from '../services/app_status_service';
 
 
 @Component({
@@ -25,31 +27,16 @@ import { NotificationService } from '../services/notification.service';
 })
 export class StartComponent {
     configService = inject(ConfigService);
-    private dialog = inject(MatDialog);
+    
     private ngZone = inject(NgZone);
     notificationService = inject(NotificationService);
-    readonly biocuratorOrcid = this.configService.orcidId;
+    statusService = inject(AppStatusService);
+    readonly biocuratorOrcid = computed(() => this.statusService.state().biocuratorOrcid);
+    readonly orcidOk = this.statusService.orcidReady;
 
-  async setBiocuratorOrcid(): Promise<void>{
-    const currentOrcid = this.biocuratorOrcid();
-    const dialogRef = this.dialog.open(OrcidDialogComponent, {
-      width: '500px',
-      data: { 
-        currentOrcid: currentOrcid
-      }
-    });
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (!result) return;
-
-      this.ngZone.run(async () => {
-        try {
-          await this.configService.saveCurrentOrcid(result);
-        } catch(err) {
-          this.notificationService.showError("Could not save ORCID");
-        }
-        
-      });
-    });
-  }
+    async setBiocuratorOrcid(): Promise<void> {
+      this.statusService.openBiocuratorOrcidDialog();
+    }
+  
 }
