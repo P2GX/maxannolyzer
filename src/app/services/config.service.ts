@@ -10,6 +10,7 @@ import { NotificationService } from './notification.service';
   providedIn: 'root'
 })
 export class ConfigService {
+
   notificationService = inject(NotificationService);
   
 
@@ -100,6 +101,10 @@ export class ConfigService {
 
   async getAllSettings(): Promise<AppSettings> {
     return await invoke<AppSettings>('get_all_settings');
+  }
+
+  async   getParent(currentHpo: string): Promise<string> {
+     return await invoke<string>('get_hpo_parent', {current: currentHpo});
   }
 
 

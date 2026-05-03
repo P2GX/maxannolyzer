@@ -240,4 +240,19 @@ Requirements:
     }
   }
 
+ async replaceWithParent() {
+    const currentHpo = this.selectedHpoTerm();
+    if (! currentHpo) return;
+    try {
+      const parent = await this.configService.getParent(currentHpo);
+      if (!parent) {
+        this.notificationService.showError(`Could not retrieve parent for ${currentHpo}`);
+        return;
+      }
+      this.selectedHpoTerm.set(parent);
+    } catch (err) {
+      this.notificationService.showError(`Could not replace by parent: ${err}`)
+    }
+  }
+
 }

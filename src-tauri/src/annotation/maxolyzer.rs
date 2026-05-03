@@ -90,6 +90,22 @@ impl Maxolyzer {
         Ok(())
     }
 
+        /// string like "HP:0001234 - Label"
+        /// Get first parent if there are multiple, the user can reject if needed.
+    pub fn get_hpo_parent(&self, current: String) -> Result<String, String> {
+        let hpo_id = current.split(" - ").next().unwrap_or(&current).to_string();
+        let tid: TermId = hpo_id.parse().map_err(|_| format!("Could not parse {}", current))?;
+        if let Some(hp) = &self.hpo {
+            for t in hp.iter_parent_ids(&tid) {
+                if let Some(term) = hp.term_by_id(t) {
+                    let label = term.name();
+                    let id = t.to_string();
+                    return Ok(format!("{} - {}", id, label));
+                }
+            }
+        }
+        Err("Could not extract parent term".to_string())
+    }
 
 
     fn initialize_hpo_autocomplete(&mut self) {
@@ -306,6 +322,7 @@ impl Maxolyzer {
                 match hpo_clone.term_by_id(tid) {
                     Some(term) => {
                         hpo_dto_list.push(TermDto::new(tid, term.name()));
+                        println!("include_descendants {}", term.name());
                     },
                     None => return Err(format!("Could not retrieve Term for {tid}")),
                 }

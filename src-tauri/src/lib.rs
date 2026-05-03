@@ -34,6 +34,7 @@ pub fn run() {
             get_annots_for_hpo,
             get_annots_for_maxo,
             get_hpo_autocomplete_terms,
+            get_hpo_parent,
             get_maxo_autocomplete_terms,
             get_next_unannotated_hpo,
             get_status_dto,
@@ -338,4 +339,12 @@ fn get_status_dto(singleton: State<'_, Arc<Mutex<Maxolyzer>>>)
     let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
     let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
     maxolyzer_guard.get_status_dto()
+}
+
+#[tauri::command]
+fn get_hpo_parent(singleton: State<'_, Arc<Mutex<Maxolyzer>>>, current: String)
+-> Result<String, String> {
+    let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
+    let maxolyzer_guard = maxolyzer_arc.lock().unwrap();
+    maxolyzer_guard.get_hpo_parent(current)
 }
