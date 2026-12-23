@@ -1,0 +1,109 @@
+<header class="page-bar">
+  <h1 class="main-title">Analysis</h1>
+</header>
+
+@if (problem()) {
+  <section class="card"><p class="helper-text">{{ problem() }}</p></section>
+}
+
+@if (data(); as d) {
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">HPO terms per MAxO term ({{ d.byMaxo.length | number }} MAxO terms, ranked)</h2>
+      <div class="button-row">
+        <button class="btn" (click)="topOnly.set(!topOnly()); hovered.set(null)">
+          {{ topOnly() ? 'Show all' : 'Show top 40' }}
+        </button>
+        <button class="btn" (click)="copyMaxo()">Copy table</button>
+      </div>
+    </div>
+    <p class="readout">
+      @if (hoveredBar(); as bar) {
+        <strong>{{ bar.term.label }}</strong> ({{ bar.term.id }}): {{ bar.term.count | number }} HPO terms
+      } @else {
+        Point at a bar to see its MAxO term.
+      }
+    </p>
+    <svg viewBox="0 0 960 345" role="img" aria-label="Ranked bar chart of the number of HPO terms per MAxO term"
+         (mouseleave)="hovered.set(null)">
+      <defs>
+        <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L8,4 L0,8 z" class="arrow-head" />
+        </marker>
+      </defs>
+      @for (line of gridlines(); track line.value) {
+        <line class="grid" [attr.x1]="left" [attr.x2]="right" [attr.y1]="line.y" [attr.y2]="line.y" />
+        <text class="tick" [attr.x]="left - 6" [attr.y]="line.y + 4" text-anchor="end">{{ line.value | number }}</text>
+      }
+      @for (bar of maxoBars(); track bar.term.id; let i = $index) {
+        <rect class="bar" [class.active]="hovered() === i"
+              [attr.x]="bar.x" [attr.y]="bar.y" [attr.width]="bar.width" [attr.height]="bar.height" />
+        <rect class="hit" [attr.x]="bar.x" y="0" [attr.width]="bar.slot" [attr.height]="base"
+              (mouseenter)="hovered.set(i)" />
+      }
+      @for (c of callouts(); track c.bar.term.id) {
+        <line class="leader" [class.active]="hovered() === c.index" marker-end="url(#arrow)"
+              [attr.x1]="c.x - 6" [attr.y1]="c.y"
+              [attr.x2]="c.bar.x + c.bar.width / 2" [attr.y2]="c.bar.y - 1" />
+        <text class="callout" [attr.x]="c.x" [attr.y]="c.y + 4" (mouseenter)="hovered.set(c.index)">
+          {{ c.bar.term.label }} ({{ c.bar.term.count | number }})
+        </text>
+      }
+    </svg>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Annotations per organ system</h2>
+      <button class="btn" (click)="copySystems()">Copy table</button>
+    </div>
+    <table class="bar-table">
+      <thead>
+        <tr><th>Organ system</th><th>Annotations</th><th class="num">Terms covered</th></tr>
+      </thead>
+      <tbody>
+        @for (s of d.bySystem; track s.id) {
+          <tr [title]="s.id">
+            <td class="name">{{ s.label }}</td>
+            <td class="track">
+              <div class="hbar" [style.width.%]="80 * s.annotations / systemMax()"></div>
+              <span>{{ s.annotations | number }}</span>
+            </td>
+            <td class="num">{{ s.annotatedTerms | number }} of {{ s.totalTerms | number }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p class="helper-text">A term with parents in several systems counts in each, so the bars add up to more than
+      {{ d.nAnnotations | number }}.</p>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Number of MAxO terms per HPO term</h2>
+    <div class="columns">
+      @for (col of histogram(); track col.n) {
+        <div class="column" [title]="col.terms + ' HPO terms have ' + col.n + ' MAxO terms'">
+          <span>{{ col.terms | number }}</span>
+          <div class="vbar" [style.height.%]="col.percent * 0.8"></div>
+          <span class="axis">{{ col.n }}</span>
+        </div>
+      }
+    </div>
+    <p class="helper-text">Horizontal axis: MAxO terms per HPO term. Bar height: number of HPO terms.</p>
+
+    <div class="card-header">
+      <h2 class="card-title">HPO terms with three or more ({{ d.mostAnnotatedHpo.length | number }})</h2>
+      <button class="btn" (click)="copyMostAnnotated()">Copy table</button>
+    </div>
+    <div class="table-container scroll">
+      <table class="data-table">
+        <thead><tr><th>HPO term</th><th>MAxO terms</th></tr></thead>
+        <tbody>
+          @for (t of d.mostAnnotatedHpo; track t.id) {
+            <tr><td>{{ t.label }} <span class="mono text-muted">{{ t.id }}</span></td><td>{{ t.count }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
