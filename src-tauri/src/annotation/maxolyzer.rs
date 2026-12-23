@@ -392,6 +392,12 @@ impl Maxolyzer {
         Ok(n)
     }
 
+    pub fn get_skipped_terms(&self) -> Vec<String> {
+        self.annotation_container.as_ref()
+            .map(|container| container.get_skipped_terms())
+            .unwrap_or_default()
+    }
+
     pub fn analyze_annotations(&self) -> Result<Analysis, String> {
         let hpo = self.hpo.as_ref().ok_or("Load the HPO first")?;
         let container = self.annotation_container.as_ref().ok_or("Load the annotations first")?;

@@ -140,6 +140,17 @@ impl MaxoAnnotationContainer {
         self.omitted_map.insert(term.tid(), term.label());
     }
 
+    /// Skipped terms that still have no annotation, as "id - label"
+    pub fn get_skipped_terms(&self) -> Vec<String> {
+        let annotated: HashSet<&str> = self.annotation_set.iter().map(|a| a.hpo_id()).collect();
+        let mut skipped: Vec<String> = self.omitted_map.iter()
+            .filter(|(id, _)| !annotated.contains(id.as_str()))
+            .map(|(id, label)| format!("{id} - {label}"))
+            .collect();
+        skipped.sort();
+        skipped
+    }
+
     pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>) -> Result<String, String> {
         for term_id in hpo.iter_descendant_ids(&PHENOTYPIC_ABNORMALITY) {
             if self.omitted_map.contains_key(&term_id.to_string()) {

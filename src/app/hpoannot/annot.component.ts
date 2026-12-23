@@ -1,5 +1,7 @@
 import { ask } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { termRequestUrl } from "./term-request";
 import { Component, OnInit, OnDestroy, signal, inject, effect } from '@angular/core';
 import { HpoAutocompleteComponent } from '../hpoautocomplete/hpoautocomplete.component';
 import { CommonModule } from '@angular/common';
@@ -58,6 +60,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
      effect(() => {
       const hpo_selection = this.selectedHpoTerm();
       this.replacing.set(null); // belongs to the previous phenotype
+      this.requesting?.set(false);
       if (!hpo_selection) {
         this.hpoAnnotations.set([]);
         return;
@@ -285,6 +288,45 @@ export class AnnotComponent implements OnInit, OnDestroy {
     } catch (err) {
       this.notificationService.showError(`Could not copy the term: ${err}`);
     }
+  }
+
+   /* the new-term form is open while this is true */
+  requesting = signal(false);
+  skipAfterRequest = signal(true);
+  /* skipped terms that still need an annotation; null while the list is closed */
+  skipped = signal<string[] | null>(null);
+
+  async openTermRequest(label: string, definition: string, parent: string) {
+    if (!label.trim()) {
+      this.notificationService.showError("Give the new term a label");
+      return;
+    }
+    try {
+      await openUrl(termRequestUrl(label.trim(), definition.trim(), parent.trim(), this.selectedHpoTerm()));
+      this.requesting.set(false);
+      if (this.skipAfterRequest()) {
+        await this.skipHpo();
+      }
+    } catch (error) {
+      this.notificationService.showError(`Could not open the MAxO tracker: ${error}`);
+    }
+  }
+
+  async toggleSkipped() {
+    if (this.skipped()) {
+      this.skipped.set(null);
+      return;
+    }
+    try {
+      this.skipped.set(await invoke<string[]>("get_skipped_terms"));
+    } catch (error) {
+      this.notificationService.showError(`Could not list the skipped terms: ${error}`);
+    }
+  }
+
+  openSkipped(term: string) {
+    this.skipped.set(null);
+    this.selectedHpoTerm.set(term);
   }
 
    async generatePrompt(): Promise<void> {

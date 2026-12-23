@@ -16,6 +16,7 @@
       <button (click)="skipHpo()" class="btn btn-danger-light" [disabled]="!selectedHpoTerm()">Skip</button>
       <button (click)="generatePrompt()" class="btn" [disabled]="!selectedHpoTerm()">Copy prompt</button>
       <button (click)="getNextUnannotated()" class="btn">Next unannotated</button>
+      <button (click)="toggleSkipped()" class="btn">Skipped terms</button>
     </div>
   </div>
   @if (selectedHpoTerm()) {
@@ -29,6 +30,18 @@
     </div>
   } @else {
     <app-hpoautocomplete [(value)]="hpoInputString" (selected)="onSelectedHpo($event)"></app-hpoautocomplete>
+  }
+  @if (skipped(); as terms) {
+    @if (terms.length === 0) {
+      <p class="helper-text">No skipped terms are waiting for an annotation.</p>
+    } @else {
+      <p class="helper-text">{{ terms.length }} skipped term(s) without an annotation. Click one to open it.</p>
+      <div class="button-row" style="flex-wrap: wrap; max-height: 12rem; overflow-y: auto">
+        @for (term of terms; track term) {
+          <button class="btn" (click)="openSkipped(term)">{{ term }}</button>
+        }
+      </div>
+    }
   }
 </section>
 
@@ -85,7 +98,29 @@
 </section>
 
 <section class="actions-container">
-  <h2 class="card-title">3. New annotation</h2>
+  <div class="card-header">
+    <h2 class="card-title">3. New annotation</h2>
+    <button class="btn" (click)="requesting.set(!requesting())" [disabled]="!selectedHpoTerm()">
+      Suggest new MAxO term
+    </button>
+  </div>
+  @if (requesting()) {
+    <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem">
+      <input #label placeholder="Label of the new term" aria-label="Label of the new term" />
+      <textarea #definition rows="3" placeholder="Definition (optional)" aria-label="Definition"></textarea>
+      <input #parent placeholder="Parent term, e.g. MAXO:0020003 (optional)" aria-label="Parent term" />
+      <label class="radio-label">
+        <input type="checkbox" [checked]="skipAfterRequest()"
+              (change)="skipAfterRequest.set($any($event.target).checked)" />
+        <span>Skip {{ selectedHpoTerm() }} for now</span>
+      </label>
+      <div class="button-row">
+        <button class="btn btn-primary"
+                (click)="openTermRequest(label.value, definition.value, parent.value)">Open on GitHub</button>
+        <button class="btn" (click)="requesting.set(false)">Cancel</button>
+      </div>
+    </div>
+  }
   <app-maxoautocomplete [(value)]="maxoInputString" (selected)="onSelectedMaxo($event)"></app-maxoautocomplete>
   <div class="button-row">
     <button (click)="useLastMAxO()" class="btn">Last used</button>

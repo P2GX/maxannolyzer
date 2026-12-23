@@ -53,6 +53,7 @@ pub fn run() {
             get_maxo_descendants,
             replace_maxo_term,
             get_next_unannotated_hpo,
+            get_skipped_terms,
             delete_annotation,
             get_analysis,
             get_status_dto,
@@ -426,6 +427,11 @@ fn replace_maxo_term(
     include_descendants: bool,
 ) -> Result<usize, String> {
     singleton.lock().unwrap().replace_maxo_term(&annotation, new_maxo, include_descendants)
+}
+
+#[tauri::command]
+fn get_skipped_terms(singleton: State<'_, Arc<Mutex<Maxolyzer>>>) -> Vec<String> {
+    singleton.lock().unwrap().get_skipped_terms()
 }
 
 #[tauri::command]
