@@ -105,6 +105,32 @@ a { color: var(--accent); }
 
 .radio-label { display: flex; align-items: center; gap: 0.25rem; }
 
+.page-bar,
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.page-bar { padding-right: 1.5rem; }
+.page-bar h1.main-title { padding-bottom: 0.5rem; }
+.page-bar { margin: 0.5rem 0 0.5rem; }
+.page-bar-actions { display: flex; align-items: center; gap: 0.75rem; }
+.unsaved { color: var(--warning); font-weight: 500; }
+
+.card-title {
+  margin: 0;
+  font-size: var(--font-standard);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.search-section .status-indicator { margin-top: 0.75rem; }
+.term-name { font-size: var(--font-highlight); font-weight: 500; }
+.radio-label.alert { color: var(--danger); font-weight: 500; }
+
 /* ---------- Buttons: outlined by default, filled for the main actions ---------- */
 .btn,
 .btn-reset {

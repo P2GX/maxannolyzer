@@ -1,137 +1,99 @@
-<h1 class="main-title">MAxAnnoLyzer: HPO&rarr;MAxO</h1>
+<header class="page-bar">
+  <h1 class="main-title">HPO &rarr; MAxO</h1>
+  <div class="page-bar-actions">
+    @if (hasUnsaved()) {
+      <span class="unsaved">Unsaved changes</span>
+    }
+    <button (click)="saveAnnotation()" class="btn" [class.btn-primary]="hasUnsaved()">Save</button>
+  </div>
+</header>
 
-<div class="search-section">
+<section class="search-section">
+  <div class="card-header">
+    <h2 class="card-title">1. Phenotype</h2>
+    <div class="button-row">
+      <button (click)="replaceWithParent()" class="btn" [disabled]="!selectedHpoTerm()">Use parent</button>
+      <button (click)="skipHpo()" class="btn btn-danger-light" [disabled]="!selectedHpoTerm()">Skip</button>
+      <button (click)="generatePrompt()" class="btn" [disabled]="!selectedHpoTerm()">Copy prompt</button>
+      <button (click)="getNextUnannotated()" class="btn">Next unannotated</button>
+    </div>
+  </div>
   @if (selectedHpoTerm()) {
     <div class="status-indicator">
-      <p class="status-text">
-        <a [href]="'https://hpo.jax.org/browse/term/' + getHpoId(selectedHpoTerm())" 
-      target="_blank" 
-      class="hpo-link">
-      {{ selectedHpoTerm() }}
-      <mat-icon class="external-icon">open_in_new</mat-icon>
-    </a>
-      </p>
-      <button (click)="resetHpo()" class="btn-reset">Reset</button>
+      <a [href]="'https://hpo.jax.org/browse/term/' + getHpoId(selectedHpoTerm())" target="_blank" class="hpo-link term-name">
+        {{ selectedHpoTerm() }}
+        <mat-icon class="external-icon">open_in_new</mat-icon>
+      </a>
+      <button (click)="resetHpo()" class="btn-reset">Change</button>
     </div>
   } @else {
-    <div class="autocomplete-wrapper">
-      <app-hpoautocomplete
-        [(value)]="hpoInputString"
-        (selected)="onSelectedHpo($event)"
-      ></app-hpoautocomplete>
-    </div>
+    <app-hpoautocomplete [(value)]="hpoInputString" (selected)="onSelectedHpo($event)"></app-hpoautocomplete>
   }
+</section>
 
-  <div class="annotation-results">
-    @if (isSearching()) {
-      <p class="helper-text">Loading annotations...</p>
-    } @else if (hpoAnnotations().length > 0) {
-        <div class="table-container">
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th>HPO ID</th>
-        <th>HPO Label</th>
-        <th>Relation</th>
-        <th>MAxO ID</th>
-        <th>MAxO Label</th>
-        <th>Creator</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (annot of hpoAnnotations(); track $index) {
-        <tr>
-          <td class="mono">{{ annot.hpoId }}</td>
-          <td>{{ annot.hpoLabel }}</td>
-          <td>
-            <span class="badge" [className]="'badge-' + annot.relation">
-              {{ annot.relation }}
-            </span>
-          </td>
-          <td class="mono">{{ annot.maxoId }}</td>
-          <td>{{ annot.maxoLabel }}</td>
-          <td class="text-muted">{{ annot.creatorId }}</td>
-          <td>
-            <button class="btn-icon delete" (click)="deleteAnnotation(annot)">
-              <mat-icon>delete</mat-icon>
-            </button>
-          </td>
-        </tr>
-      } @empty {
-        <tr>
-          <td colspan="7" class="empty-state">No annotations found for this term.</td>
-        </tr>
-      }
-    </tbody>
-  </table>
-</div>
-    } @else if (selectedHpoTerm()) {
-      <p class="helper-text">No existing MAxO annotations found for this term.</p>
-    }
-  </div>
+<section class="search-section">
+  <h2 class="card-title">2. Existing annotations</h2>
+  @if (isSearching()) {
+    <p class="helper-text">Loading annotations...</p>
+  } @else if (hpoAnnotations().length > 0) {
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr><th>MAxO term</th><th>Relation</th><th>Creator</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (annot of hpoAnnotations(); track $index) {
+            <tr>
+              <td>{{ annot.maxoLabel }} <span class="mono text-muted">{{ annot.maxoId }}</span></td>
+              <td>
+                <span class="badge" [className]="'badge badge-' + annot.relation">
+                  {{ annot.relation === 'observable' ? 'Observable' : 'Prenatal' }}
+                </span>
+              </td>
+              <td class="text-muted">{{ annot.creatorId }}</td>
+              <td>
+                <button class="btn-icon delete" (click)="deleteAnnotation(annot)" aria-label="Delete">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="helper-text">{{ selectedHpoTerm() ? 'No MAxO annotations for this term yet.' : 'Choose a phenotype first.' }}</p>
+  }
+</section>
 
-  <app-maxoautocomplete 
-  [(value)]="maxoInputString"
-  (selected)="onSelectedMaxo($event)"></app-maxoautocomplete>
-  <p class="helper-text">Selected MAxO Term: {{ selectedMaxoTerm() }}</p>
-</div>
-
-  
-
-<div class="actions-container">
-  <!-- Navigation Row -->
+<section class="actions-container">
+  <h2 class="card-title">3. New annotation</h2>
+  <app-maxoautocomplete [(value)]="maxoInputString" (selected)="onSelectedMaxo($event)"></app-maxoautocomplete>
   <div class="button-row">
-    <button (click)="getNextUnannotated()" class="btn btn-primary">Get Next Unannotated HPO</button>
-    <button (click)="skipHpo()" class="btn btn-danger-light">Skip HPO</button>
-    <button (click)="useLastMAxO()" class="btn btn-warning">Use last MAxO</button>
-    <button (click)="setClinicalAssessmentMAxO()" class="btn btn-success-light">Clinical Assessment</button>
-     <button (click)="generatePrompt()" class="btn btn-success-light">Prompt</button>
-      <button (click)="replaceWithParent()" class="btn btn-success-light">Replace with parent</button>
+    <button (click)="useLastMAxO()" class="btn">Last used</button>
+    <button (click)="setClinicalAssessmentMAxO()" class="btn">Clinical assessment</button>
+    <span class="helper-text">Selected: {{ selectedMaxoTerm() || 'none' }}</span>
   </div>
 
-  <!-- Submission and Options Row -->
   <div class="controls-row">
     <div class="controls-left">
-      <button (click)="submitAnnotation()" class="btn btn-submit">Submit</button>
-
       <div class="option-group">
         <span class="label">Relation:</span>
         @for (option of relationOptions; track option.value) {
           <label class="radio-label">
-            <input type="radio" 
-                  name="relationGroup" 
-                  [value]="option.value" 
-                  [checked]="selectedRelation() === option.value" 
+            <input type="radio" name="relationGroup" [value]="option.value"
+                  [checked]="selectedRelation() === option.value"
                   (change)="selectedRelation.set(option.value)" />
             <span>{{ option.label }}</span>
           </label>
         }
       </div>
-
-      <div class="option-group">
-        <span class="label alert">Include HPO descendants:</span>
-        
-        <label class="radio-label">
-          <input type="radio" 
-                name="includeDescendantsGroup" 
-                [checked]="includeDescendants() === true" 
-                (change)="includeDescendants.set(true)" />
-          <span>Yes</span>
-        </label>
-        
-        <label class="radio-label">
-          <input type="radio" 
-                name="includeDescendantsGroup" 
-                [checked]="includeDescendants() === false" 
-                (change)="includeDescendants.set(false)" />
-          <span>No</span>
-        </label>
+      <label class="radio-label" [class.alert]="includeDescendants()">
+        <input type="checkbox" [checked]="includeDescendants()"
+              (change)="includeDescendants.set($any($event.target).checked)" />
+        <span>Include HPO descendants</span>
+      </label>
     </div>
-
-    <div class="controls-right">
-      <button (click)="saveAnnotation()" class="btn btn-primary">Save</button>
-    </div>
+    <button (click)="submitAnnotation()" class="btn btn-submit">Add annotation</button>
   </div>
-
-</div>
+</section>

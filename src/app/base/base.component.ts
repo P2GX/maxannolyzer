@@ -4,7 +4,6 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 
 @Component({
   selector: 'app-base',
@@ -28,12 +27,4 @@ export class BaseComponent {
   toggleMenu(): void {
     this.isCollapsed.set(!this.isCollapsed());
   }
-
-  startDrag(event: MouseEvent): void {
-    if (event.buttons === 1) void getCurrentWindow().startDragging();
-  }
-
-  minimizeWindow(): void { void getCurrentWindow().minimize(); }
-  toggleMaximize(): void { void getCurrentWindow().toggleMaximize(); }
-  closeWindow(): void { void getCurrentWindow().close(); }
 }

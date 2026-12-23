@@ -9,6 +9,7 @@ import { MaxoAutocompleteComponent } from "../maxoautocomplete/maxoautocomplete.
 import { ConfigService } from '../services/config.service';
 import { NotificationService } from '../services/notification.service';
 import { MaxoAnnotation } from '../models/model';
+import { AppStatusService } from '../services/app_status_service';
 
 @Component({
   selector: 'app-maxo-annot',
@@ -19,8 +20,10 @@ import { MaxoAnnotation } from '../models/model';
 })
 export class MaxoAnnotComponent implements OnInit, OnDestroy {
   private configService = inject(ConfigService);
+  private appStatus = inject(AppStatusService);
   private notificationService = inject(NotificationService);
   private unlisteners: UnlistenFn[] = [];
+  readonly hasUnsaved = this.appStatus.hasUnsavedWork;
 
   // State Signals
   selectedMaxoTerm = signal<string>('');
@@ -113,6 +116,7 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
       const cleanMid = maxo.split("-")[0].trim();
       this.fetchAnnotationsForMaxo(cleanMid);
       this.notificationService.showSuccess("Linked HPO to MAxO term");
+      await this.appStatus.updateAnnotationStats();
     } catch (error) {
       this.notificationService.showError(`Failed: ${error}`);
     }
@@ -122,6 +126,7 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
       try {
         await this.configService.saveAnnotations();
         this.notificationService.showSuccess("Saved annotations");
+      await this.appStatus.updateAnnotationStats();
       } catch (error) {
         this.notificationService.showError(`NOT saved: ${error}`);
       }

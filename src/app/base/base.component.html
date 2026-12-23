@@ -1,20 +1,5 @@
 <div class="app-shell">
 
-    <!-- Custom title bar (replaces native OS decorations) -->
-    <div class="titlebar" (mousedown)="startDrag($event)">
-        <div class="titlebar-controls" (mousedown)="$event.stopPropagation()">
-            <button class="titlebar-btn" (click)="minimizeWindow()" aria-label="Minimize">
-                <mat-icon>remove</mat-icon>
-            </button>
-            <button class="titlebar-btn" (click)="toggleMaximize()" aria-label="Maximize">
-                <mat-icon>crop_square</mat-icon>
-            </button>
-            <button class="titlebar-btn titlebar-btn--close" (click)="closeWindow()" aria-label="Close">
-                <mat-icon>close</mat-icon>
-            </button>
-        </div>
-    </div>
-
     <!-- Added autosize so the main content adjusts automatically to width changes -->
     <mat-sidenav-container class="sidenav-container" autosize>
 

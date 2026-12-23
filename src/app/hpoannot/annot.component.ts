@@ -37,6 +37,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
 
 
   unlisten: UnlistenFn | undefined;
+  readonly hasUnsaved = this.appStatus.hasUnsavedWork;
 
   hpoInputString = signal('');
   maxoInputString = signal('');
@@ -68,6 +69,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
     try {
       await this.configService.saveAnnotations();
       this.notificationService.showSuccess("Saved annotations");
+      await this.appStatus.updateAnnotationStats();
     } catch (error) {
       this.notificationService.showError(`NOT saved: ${error}`);
     }
@@ -189,27 +191,36 @@ export class AnnotComponent implements OnInit, OnDestroy {
   }
 
   /* Skip an HPO term that we cannot now annotate - we need a new MAXO term for instance. */
-  skipHpo() {
+  async skipHpo() {
     const hpoTerm = this.selectedHpoTerm();
     if (! hpoTerm) {
       this.notificationService.showError("Attempt to skip null HPO term");
       return;
     }
     this.selectedHpoTerm.set('');
-    this.configService.omit_hpo(hpoTerm);
+    await this.configService.omit_hpo(hpoTerm);
+    await this.appStatus.updateAnnotationStats();
   }
 
-
-
   useLastMAxO() {
-      console.log("Use last maxo: ", this.lastMaxoTerm);
-      this.maxoInputString.set(this.lastMaxoTerm);
+    if (!this.lastMaxoTerm) {
+      this.notificationService.showError("No MAxO term has been submitted yet");
+      return;
+    }
+    this.chooseMaxo(this.lastMaxoTerm);
   }
 
   setClinicalAssessmentMAxO() {
-      const clinicalAssessment = "clinical assessment"
-      this.maxoInputString.set(clinicalAssessment);
+    this.chooseMaxo("MAXO:0000487 - clinical assessment");
   }
+
+  /* Fill the search box AND record the selection, as clicking a suggestion does */
+  private chooseMaxo(term: string) {
+    this.maxoInputString.set(term);
+    this.selectedMaxoTerm.set(term);
+  }
+
+
 
   getHpoId(term: string): string {
     if (!term) return '';

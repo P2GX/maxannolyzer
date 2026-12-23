@@ -48,6 +48,7 @@ pub fn run() {
             get_maxo_autocomplete_terms,
             get_next_unannotated_hpo,
             get_status_dto,
+            has_unsaved_changes,
             load_hpo,
             load_maxo,
             load_annots,
@@ -375,6 +376,12 @@ fn omit_hpo<R: Runtime>(
         let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         maxolyzer_guard.set_not_annotated(hpo_string);
         let _ = app.emit("clear_gui", "hpo&maxo");
+}
+
+/// Lets the pages show whether there is anything to save
+#[tauri::command]
+fn has_unsaved_changes(singleton: State<'_, Arc<Mutex<Maxolyzer>>>) -> bool {
+    singleton.lock().unwrap().has_unsaved_changes()
 }
 
 #[tauri::command]

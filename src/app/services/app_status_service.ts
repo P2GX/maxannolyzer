@@ -18,6 +18,7 @@ export class AppStatusService implements OnDestroy {
     descriptiveStatsTableData = signal<TableRow[]>([]);
 
     state = signal<StatusDto>(defaultStatusDto());
+    hasUnsavedWork = signal(false);
     hpoMessage = computed(() => {
       const { hpoLoaded, hpoVersion } = this.state();
       return hpoLoaded && hpoVersion ? `HPO: version ${hpoVersion}` : "Not initialized";
@@ -119,8 +120,9 @@ export class AppStatusService implements OnDestroy {
         }));
     }
 
-    async updateAnnotationStats(): Promise<Record<string, string>> {
-      return await invoke<Record<string, string>>('update_descriptive_stats');
+    async updateAnnotationStats(): Promise<void> {
+      await invoke('update_descriptive_stats');
+      this.hasUnsavedWork.set(await invoke<boolean>('has_unsaved_changes'));
     }
 
     ngOnDestroy() {

@@ -5,67 +5,10 @@ body {
 }
 
 .app-shell {
-  --titlebar-height: 2.0rem;
   display: flex;
   flex-direction: column;
   height: 100vh;
 }
-
-/* ======================================================= */
-/* Custom title bar                                         */
-/* ======================================================= */
-
-.titlebar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  height: var(--titlebar-height);
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  background: transparent;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.titlebar-controls {
-  display: flex;
-  height: 100%;
-}
-
-.titlebar-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 100%;
-  border: none;
-  background: transparent;
-  color: var(--md-sys-color-primary);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.titlebar-btn mat-icon {
-  font-size: 16px;
-  width: 16px;
-  height: 16px;
-  line-height: 16px;
-}
-
-.titlebar-btn:hover {
-  background-color: rgba(0, 55, 84, 0.08);
-  color: var(--md-sys-color-primary);
-}
-
-.titlebar-btn--close:hover {
-  background-color: rgba(234, 84, 81, 0.12);
-  color: #ea5451;
-}
-
-/* ======================================================= */
 
 .sidenav-container {
   height: 100%;
@@ -206,8 +149,6 @@ a.nav-item {
   container-type: inline-size;
   overflow-x: hidden;
   height: 100%;
-  /* Padding removed to allow content to naturally hit the top of the viewport */
-  padding-top: var(--titlebar-height);
 }
 
 
