@@ -5,6 +5,7 @@ use tauri_plugin_fs::FilePath;
 
 use super::{annotation_qc::AnnotationQc, maxo_annotation_container::MaxoAnnotationContainer, maxo_relation::MaxoRelation};
 use tauri::{AppHandle, Emitter};
+use super::analysis::{self, Analysis};
 use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_hpo_file, load_maxo_file}, settings::settings::Settings}; 
 use std::sync::Mutex;
 
@@ -357,6 +358,12 @@ impl Maxolyzer {
         }
         self.unsaved_changes = true;
         Ok(())
+    }
+
+    pub fn analyze_annotations(&self) -> Result<Analysis, String> {
+        let hpo = self.hpo.as_ref().ok_or("Load the HPO first")?;
+        let container = self.annotation_container.as_ref().ok_or("Load the annotations first")?;
+        Ok(analysis::analyze(&container.get_sorted_annotations(), hpo))
     }
 
     pub fn save_annotations(&mut self) -> Result<usize, String> {

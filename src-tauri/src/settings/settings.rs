@@ -4,11 +4,13 @@
 use dirs::home_dir;
 use serde::{Serialize, Deserialize};
 use std::collections::HashMap;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
 
+
+const OMIT_FILE: &str = "omitted_hpo_terms.txt";
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Settings {
@@ -33,7 +35,7 @@ impl Settings {
 
     pub fn get_all_settings(&self) -> Result<HashMap<String, String>, String> {
         let mut settings: HashMap<String, String> = HashMap::new();
-        let dirpath = Self::settings_directory_path()?;
+        let dirpath = Self::get_config_path()?;
         let omitpath = Self::get_omit_file_path()?;
 
         let hppath = self.hp_json_file.clone().unwrap_or("n/a".to_string());
@@ -51,7 +53,7 @@ impl Settings {
     Ok(settings)
 }
 
-    fn settings_directory_path() -> Result<PathBuf, String> {
+    fn home_directory() -> Result<PathBuf, String> {
         let path = home_dir();
         match path {
             Some (dir_path) => Ok(dir_path),
@@ -69,17 +71,20 @@ impl Settings {
     }
 
     pub fn get_omit_file_path() -> Result<PathBuf, String> {
-        let mut config_p = Self::settings_directory_path()?;
-        config_p.push("omitted_hpo_terms.txt");
-        if !config_p.exists() {
-            let mut file =OpenOptions::new()
-                .write(true)
-                .create(true)
-                .open(&config_p)
-                .map_err(|e| format!("Failed to create omit file: {}", e))?;
-            writeln!(file, "hpo.id\thpo.label").map_err(|e| e.to_string())?;
+        Self::ensure_config_directory()?;
+        let omit_path = Self::get_config_path()?.join(OMIT_FILE);
+        if !omit_path.exists() {
+            // earlier versions kept the list loose in the home directory
+            let old_path = Self::home_directory()?.join(OMIT_FILE);
+            if old_path.exists() {
+                fs::rename(&old_path, &omit_path)
+                    .map_err(|e| format!("Failed to move {}: {e}", old_path.display()))?;
+            } else {
+                fs::write(&omit_path, "hpo.id\thpo.label\n")
+                    .map_err(|e| format!("Failed to create omit file: {e}"))?;
+            }
         }
-        Ok(config_p)
+        Ok(omit_path)
     }
 
     fn get_config_file() -> Result<PathBuf, String> {

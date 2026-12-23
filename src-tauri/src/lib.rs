@@ -18,6 +18,7 @@ use tauri::AppHandle;
 
 use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::status::StatusDto};
 use crate::dto::qc_entry::QcReportEntry;
+use crate::annotation::analysis::Analysis;
 
 
 
@@ -48,6 +49,7 @@ pub fn run() {
             get_maxo_autocomplete_terms,
             get_next_unannotated_hpo,
             delete_annotation,
+            get_analysis,
             get_status_dto,
             has_unsaved_changes,
             load_hpo,
@@ -377,6 +379,11 @@ fn omit_hpo<R: Runtime>(
         let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
         maxolyzer_guard.set_not_annotated(hpo_string);
         let _ = app.emit("clear_gui", "hpo&maxo");
+}
+
+#[tauri::command]
+fn get_analysis(singleton: State<'_, Arc<Mutex<Maxolyzer>>>) -> Result<Analysis, String> {
+    singleton.lock().unwrap().analyze_annotations()
 }
 
 #[tauri::command]

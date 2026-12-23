@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AnalysisComponent } from './analysis/analysis.component';
 import { StartComponent } from './start/start.component';
 import { BaseComponent } from './base/base.component';
 import { FilesComponent } from './files/files.component';
@@ -17,6 +18,7 @@ export const routes: Routes = [
       { path: 'annot', component: AnnotComponent },
       { path: 'maxoannot', component: MaxoAnnotComponent },
       { path: 'status', component: StatusComponent },
+      { path: 'analysis', component: AnalysisComponent },
       {
         path: '', // Default child route (when you are just at /)
         redirectTo: 'start',
