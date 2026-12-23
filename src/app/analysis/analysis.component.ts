@@ -1,7 +1,9 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { invoke } from '@tauri-apps/api/core';
+import { save } from '@tauri-apps/plugin-dialog';
 import { NotificationService } from '../services/notification.service';
+import { Figure, Shape, textWidth, toPdf, toPng } from './chart-export';
 
 interface TermCount { id: string; label: string; count: number; }
 interface SystemCount { id: string; label: string; annotations: number; annotatedTerms: number; totalTerms: number; }
@@ -16,6 +18,26 @@ interface Analysis {
 /* Geometry of the ranked MAxO chart, in SVG units */
 const LEFT = 48, RIGHT = 952, TOP = 16, BASE = 330;
 const N_CALLOUTS = 8, CALLOUT_X = 600, CALLOUT_STEP = 24;
+
+/* Colours of the exported figures, which are always drawn on white */
+const SERIES = '#2a78d6', INK = '#1f2328', MUTED = '#656d76', GRID = '#d8dee4';
+const MARGIN = 12; /* space above an exported figure */
+
+type ChartName = 'maxo' | 'systems' | 'histogram';
+type Format = 'png' | 'pdf';
+
+const fmt = (value: number) => value.toLocaleString('en-US');
+
+/* A line that ends in an arrow head at (x2, y2) */
+function arrow(x1: number, y1: number, x2: number, y2: number): Shape[] {
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const corner = (side: number): [number, number] =>
+    [x2 - 6 * Math.cos(angle + side), y2 - 6 * Math.sin(angle + side)];
+  return [
+    { kind: 'line', x1, y1, x2, y2, stroke: MUTED, width: 0.75 },
+    { kind: 'triangle', points: [[x2, y2], corner(0.45), corner(-0.45)], fill: MUTED },
+  ];
+}
 
 /* A round number at or above the largest value, so that the gridlines are readable */
 function niceMax(value: number): number {
@@ -79,6 +101,84 @@ export class AnalysisComponent implements OnInit {
     const max = Math.max(1, ...counts);
     return counts.map((terms, n) => ({ n, terms, percent: (terms / max) * 100 }));
   });
+
+  async exportChart(chart: ChartName, format: Format) {
+    const names = { maxo: 'hpo-terms-per-maxo-term', systems: 'annotations-per-organ-system',
+                    histogram: 'maxo-terms-per-hpo-term' };
+    try {
+      const path = await save({
+        defaultPath: `${names[chart]}.${format}`,
+        filters: [{ name: format.toUpperCase(), extensions: [format] }],
+      });
+      if (!path) return; // cancelled
+      const figure = chart === 'maxo' ? this.maxoFigure()
+        : chart === 'systems' ? this.systemsFigure() : this.histogramFigure();
+      const bytes = format === 'png' ? await toPng(figure) : toPdf(figure);
+      await invoke('save_figure', { path, data: Array.from(bytes) });
+      this.notificationService.showSuccess(`Saved ${path}`);
+    } catch (error) {
+      this.notificationService.showError(`Could not export: ${error}`);
+    }
+  }
+
+  private maxoFigure(): Figure {
+    const shapes: Shape[] = [];
+    let width = 960;
+    for (const line of this.gridlines()) {
+      const y = line.y + MARGIN;
+      shapes.push({ kind: 'line', x1: LEFT, x2: RIGHT, y1: y, y2: y, stroke: GRID, width: 1 });
+      shapes.push({ kind: 'text', x: LEFT - 6, y: y + 4, text: fmt(line.value), size: 11, fill: MUTED, anchor: 'end' });
+    }
+    for (const bar of this.maxoBars()) {
+      shapes.push({ kind: 'rect', x: bar.x, y: bar.y + MARGIN, w: bar.width, h: bar.height, fill: SERIES });
+    }
+    for (const c of this.callouts()) {
+      const label = `${c.bar.term.label} (${fmt(c.bar.term.count)})`;
+      shapes.push(...arrow(c.x - 6, c.y + MARGIN, c.bar.x + c.bar.width / 2, c.bar.y - 1 + MARGIN));
+      shapes.push({ kind: 'text', x: c.x, y: c.y + 4 + MARGIN, text: label, size: 12, fill: INK });
+      width = Math.max(width, c.x + textWidth(label, 12) + 12); // long labels widen the page
+    }
+    return { width, height: BASE + MARGIN + 15, shapes };
+  }
+
+  private systemsFigure(): Figure {
+    const d = this.data()!;
+    const ROW = 22, barX = 340, barSpan = 420;
+    const text = (x: number, y: number, value: string, fill = INK, anchor: 'start' | 'end' = 'start'): Shape =>
+      ({ kind: 'text', x, y, text: value, size: 12, fill, anchor });
+    const shapes: Shape[] = [
+      text(12, MARGIN + 8, 'Organ system', MUTED),
+      text(barX, MARGIN + 8, 'Annotations', MUTED),
+      text(948, MARGIN + 8, 'Terms covered', MUTED, 'end'),
+    ];
+    d.bySystem.forEach((s, i) => {
+      const top = MARGIN + 18 + i * ROW;
+      const w = barSpan * s.annotations / this.systemMax();
+      shapes.push(text(12, top + 14, s.label));
+      shapes.push({ kind: 'rect', x: barX, y: top + 4, w, h: 12, fill: SERIES });
+      shapes.push(text(barX + w + 6, top + 14, fmt(s.annotations)));
+      shapes.push(text(948, top + 14, `${fmt(s.annotatedTerms)} of ${fmt(s.totalTerms)}`, INK, 'end'));
+    });
+    const bottom = MARGIN + 18 + d.bySystem.length * ROW;
+    return { width: 960, height: bottom + 8, shapes };
+  }
+
+  private histogramFigure(): Figure {
+    const columns = this.histogram();
+    const base = MARGIN + 200, tallest = 180, slot = 936 / Math.max(columns.length, 1);
+    const shapes: Shape[] = [
+      { kind: 'line', x1: 12, x2: 948, y1: base, y2: base, stroke: GRID, width: 1 },
+    ];
+    columns.forEach((col, i) => {
+      const middle = 12 + (i + 0.5) * slot;
+      const height = Math.max(2, tallest * col.percent / 100);
+      const w = Math.min(60, slot * 0.8);
+      shapes.push({ kind: 'rect', x: middle - w / 2, y: base - height, w, h: height, fill: SERIES });
+      shapes.push({ kind: 'text', x: middle, y: base - height - 6, text: fmt(col.terms), size: 12, fill: INK, anchor: 'middle' });
+      shapes.push({ kind: 'text', x: middle, y: base + 18, text: `${col.n}`, size: 12, fill: INK, anchor: 'middle' });
+    });
+    return { width: 960, height: base + 30, shapes };
+  }
 
   async ngOnInit() {
     try {

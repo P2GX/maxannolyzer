@@ -51,6 +51,7 @@ pub fn run() {
             delete_annotation,
             get_analysis,
             get_status_dto,
+            save_figure,
             has_unsaved_changes,
             load_hpo,
             load_maxo,
@@ -384,6 +385,18 @@ fn omit_hpo<R: Runtime>(
 #[tauri::command]
 fn get_analysis(singleton: State<'_, Arc<Mutex<Maxolyzer>>>) -> Result<Analysis, String> {
     singleton.lock().unwrap().analyze_annotations()
+}
+
+/// Write an exported chart to the file chosen in the save dialog
+#[tauri::command]
+fn save_figure(path: String, data: Vec<u8>) -> Result<(), String> {
+    let is_figure = std::path::Path::new(&path)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("png") || e.eq_ignore_ascii_case("pdf"));
+    if !is_figure {
+        return Err("The file name must end in .png or .pdf".to_string());
+    }
+    std::fs::write(&path, data).map_err(|e| format!("Could not write {path}: {e}"))
 }
 
 #[tauri::command]
