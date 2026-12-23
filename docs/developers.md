@@ -16,7 +16,7 @@ npm ci
 npm run tauri dev
 ```
 
-`npm run tauri build` creates installers in `src-tauri/target/release/bundle/`.
+To create installers, see [Build a release locally](#build-a-release-locally).
 
 The Rust tests need a built front end:
 
@@ -27,7 +27,35 @@ npm run build && cargo test --manifest-path src-tauri/Cargo.toml
 The NPM packages `@tauri-apps/*` and the matching Rust crates must have the same major and minor
 version.
 
-## Release
+## Build a release locally
+
+This needs no GitHub Actions. It builds installers for the system you are on only.
+
+```bash
+npm ci
+npm run tauri build
+```
+
+The files are in `src-tauri/target/release/bundle/`:
+
+| System | Installer |
+|---|---|
+| macOS | `dmg/maxannolyzer_<version>_<processor>.dmg` (the app itself is in `macos/`) |
+| Windows | `nsis/maxannolyzer_<version>_x64-setup.exe`, `msi/*.msi` |
+| Linux | `deb/*.deb`, `rpm/*.rpm`, `appimage/*.AppImage` |
+
+On an Apple Silicon Mac, this builds for Intel Macs. The files are then in
+`src-tauri/target/x86_64-apple-darwin/release/bundle/`:
+
+```bash
+rustup target add x86_64-apple-darwin
+npm run tauri build -- --target x86_64-apple-darwin
+```
+
+To publish local builds, open **Releases** on GitHub, choose **Draft a new release**, pick the
+version tag, attach the files and publish.
+
+## Release with GitHub Actions
 
 Commit your work first. Then this command raises the version in `package.json`, `Cargo.toml`,
 `Cargo.lock` and `tauri.conf.json`, commits and creates a tag:
