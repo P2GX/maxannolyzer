@@ -241,14 +241,3 @@ a.nav-item {
 ::ng-deep.mat-mdc-button .mat-mdc-button-persistent-ripple::before {
   color: var(--md-sys-color-on-primary);
 }
-
-::ng-deep.mat-snack-bar-container.mat-snack-bar-container-animations-enabled {
-  background-color: var(--md-sys-color-on-primary) !important;
-  opacity: 0.95 !important;
-}
-
-::ng-deep.mat-snack-bar-container-animations-enabled {
-  background-color: var(--md-sys-color-on-primary) !important;
-  opacity: 0.95 !important;
-  box-shadow: rgba(0, 0, 0, 0.1) 0px 0.13rem 0.3rem;
-}
