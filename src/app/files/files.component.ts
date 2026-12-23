@@ -28,6 +28,7 @@ export class FilesComponent implements OnInit, OnDestroy {
     maxoMessage = this.appStatus.maxoMessage;
     annotsMessage = this.appStatus.annotsMessage;
     tableData = this.appStatus.descriptiveStatsTableData;
+    status = this.appStatus.state;
 
     async ngOnInit() {
      

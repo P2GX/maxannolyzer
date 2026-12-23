@@ -44,16 +44,16 @@ export interface OrcidDialogData {
       </div>
     </mat-dialog-content>
     
-    <div class="p-4 flex justify-end gap-3">
+    <div class="dialog-buttons">
       <button type="button"
         (click)="onCancel()"
-        class="btn-outline-primary px-6 py-2 min-w-[100px]">
+        class="btn">
         Cancel
       </button>
       <button type="button"
         (click)="onSave()"
         [disabled]="orcidForm.invalid"
-        class="btn-outline-primary px-6 py-2 min-w-[100px] disabled:opacity-50">
+        class="btn btn-primary">
         Save
       </button>
     </div>
@@ -67,6 +67,13 @@ export interface OrcidDialogData {
       border-top: none !important; /* Removes the divider line Material adds */
       border-bottom: none !important;
       padding-top: 16px !important; /* Room for the label */
+    }
+
+    .dialog-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      padding: 16px 24px;
     }
 
     /* 2. Style the info box */

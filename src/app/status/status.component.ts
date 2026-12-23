@@ -1,10 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import {  RouterModule } from '@angular/router';
-import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { MatTableModule } from '@angular/material/table';
 import { ConfigService } from '../services/config.service';
 import { NotificationService } from '../services/notification.service';
 import { KeyValuePipe} from '@angular/common';
@@ -13,15 +8,7 @@ import { QcReportEntry } from '../models/settings-dto';
 @Component({
   selector: 'app-status',
   standalone: true,
-  imports: [
-    KeyValuePipe,
-    RouterModule,
-    MatSidenavModule,
-    MatListModule,
-    MatIconModule,
-    MatButtonModule,
-    MatTableModule,
-  ],
+  imports: [KeyValuePipe, MatIconModule],
   templateUrl: './status.component.html',
   styleUrl: './status.component.scss'
 })

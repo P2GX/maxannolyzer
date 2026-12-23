@@ -1,60 +1,45 @@
-<h1 class="page-title">File Management</h1>
+<header class="page-bar">
+  <h1 class="page-title">Files</h1>
+</header>
 
-<div class="file-manager-container">
-  <!-- Left Panel: Actions -->
-  <aside class="actions-panel">
-    <h2 class="panel-header">Load Data Source</h2>
-    
-    <div class="button-group">
-      <!-- HPO -->
-      <div class="load-section">
-        <button (click)="loadHpo()" class="btn btn-primary">
-          Load HPO
-        </button>
-        <span class="status-text">{{ hpoMessage() }}</span>
-      </div>
-
-      <!-- MAxO -->
-      <div class="load-section">
-        <button (click)="loadMaxo()" class="btn btn-primary">
-          Load MAxO
-        </button>
-        <span class="status-text">{{ maxoMessage() }}</span>
-      </div>
-
-      <!-- Annotations -->
-      <div class="load-section">
-        <button (click)="loadMaxoDiagnosticAnnots()" class="btn btn-accent">
-          Load Annotations
-        </button>
-        <span class="status-text">{{ annotsMessage() }}</span>
-      </div>
+<section class="card">
+  <h2 class="card-title">Input files</h2>
+  <div class="row">
+    <div>
+      <p class="term-name">{{ hpoMessage() }}</p>
+      <p class="helper-text path">{{ status().hpoJsonPath || 'Human Phenotype Ontology (hp.json)' }}</p>
     </div>
-  </aside>
+    <button (click)="loadHpo()" class="btn">Load HPO</button>
+  </div>
+  <div class="row">
+    <div>
+      <p class="term-name">{{ maxoMessage() }}</p>
+      <p class="helper-text path">{{ status().maxoJsonPath || 'Medical Action Ontology (maxo.json)' }}</p>
+    </div>
+    <button (click)="loadMaxo()" class="btn">Load MAxO</button>
+  </div>
+  <div class="row">
+    <div>
+      <p class="term-name">{{ annotsMessage() }}</p>
+      <p class="helper-text path">{{ status().annotsPath || 'maxo_diagnostic_annotations.tsv' }}</p>
+    </div>
+    <button (click)="loadMaxoDiagnosticAnnots()" class="btn">Load annotations</button>
+  </div>
+</section>
 
-  <!-- Right Panel: Summary Table -->
-  <section class="stats-panel">
-    <h2 class="panel-header">Current Statistics</h2>
-    <table class="stats-table">
-      <thead>
-        <tr>
-          <th>Category</th>
-          <th>Count</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of tableData(); track row.col1) {
-          <tr>
-            <td class="category-name">{{ row.col1 }}</td>
-            <td class="count-value">{{ row.col2 }}</td>
-          </tr>
-        }
-        @if (tableData().length === 0) {
-          <tr>
-            <td colspan="2" class="empty-state">No data loaded yet.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </section>
-</div>
+<section class="card">
+  <h2 class="card-title">Statistics</h2>
+  @if (tableData().length > 0) {
+    <div class="table-container">
+      <table class="data-table">
+        <tbody>
+          @for (row of tableData(); track row.col1) {
+            <tr><td>{{ row.col1 }}</td><td class="path">{{ row.col2 }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="helper-text">No data loaded yet.</p>
+  }
+</section>

@@ -1,35 +1,24 @@
-<div class="welcome-container">
-  <header>
-    <h1>Maxo Annolyzer</h1>
-    <p class="subtitle">Set ORCID id, load files, and curate!</p>
-  </header>
+<header class="page-bar">
+  <h1 class="main-title">Start</h1>
+</header>
 
-
-  <div class="instruction-card">
-    <mat-icon>fingerprint</mat-icon> <!-- Changed to fingerprint for a unique look -->
-    <div class="text">
-      <h3>Biocurator Identifier</h3>
-      <p>Your ORCID is required.</p>
-       <button (click)="setBiocuratorOrcid()" class="orcid-btn">
-          <mat-icon style="font-size: 18px; width: 18px; height: 18px;">account_circle</mat-icon>
-          {{ biocuratorOrcid() || 'Set ORCID' }}
-       </button>
+<section class="card">
+  <h2 class="card-title">1. Curator</h2>
+  <div class="row">
+    <div>
+      <p class="term-name">{{ biocuratorOrcid() || 'No ORCID set' }}</p>
+      <p class="helper-text">Your ORCID is recorded with every annotation you add.</p>
     </div>
+    <button (click)="setBiocuratorOrcid()" class="btn" [class.btn-primary]="!orcidOk()">
+      {{ biocuratorOrcid() ? 'Change ORCID' : 'Set ORCID' }}
+    </button>
   </div>
+</section>
 
-
-  <div class="instruction-card">
-    <mat-icon>description</mat-icon>
-    <div class="text">
-      <h3>Initialize Input Files</h3>
-      <p>Select/Update hp.json, maxo.json, and maxo_diagnostic_annotations.tsv files.</p>
-      <button 
-        mat-flat-button 
-        color="primary" 
-        [disabled]="!orcidOk()"
-        routerLink="/files">
-        Go to Files
-      </button>
-    </div>
+<section class="card">
+  <h2 class="card-title">2. Input files</h2>
+  <div class="row">
+    <p class="helper-text">Load hp.json, maxo.json and maxo_diagnostic_annotations.tsv.</p>
+    <button class="btn" [class.btn-primary]="orcidOk()" [disabled]="!orcidOk()" routerLink="/files">Go to Files</button>
   </div>
-</div>
+</section>

@@ -1,49 +1,13 @@
 .settings-grid {
   display: grid;
-  grid-template-columns: auto 1fr; /* Key fits content, value takes rest */
-  gap: 8px 20px;
-  background: #f8f9fa;
-  padding: 15px;
-  border-radius: 8px;
-  border: 1px solid #dee2e6;
-  max-width: 600px;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1.25rem;
+  margin: 0.75rem 0 0;
+
+  dt { color: var(--text-muted); }
+  dd { margin: 0; word-break: break-all; }
 }
 
-.setting-key {
-  color: #495057;
-  text-transform: capitalize;
-}
-
-.setting-value {
-  color: #212529;
-  font-family: 'Courier New', Courier, monospace; /* Path-friendly font */
-  word-break: break-all;
-}
-
-.muted {
-  color: #6c757d;
-  font-style: italic;
-}
-
-.scroll-container {
-  max-height: 400px;
-  overflow-y: auto;
-  border: 1px solid #ddd;
-  margin-top: 20px;
-}
-
-.text-danger {
-  color: #dc3545; /* Red */
-}
-
-.text-success {
-  color: #28a745; /* Green */
-}
-
-.settings-box {
-  background: #f4f4f4;
-  padding: 1rem;
-  margin-bottom: 1rem;
-  border-radius: 4px;
-  font-size: 0.9rem;
-}
+.scroll { max-height: 60vh; overflow-y: auto; }
+.text-danger { color: var(--danger); }
+.text-success { color: var(--success); }

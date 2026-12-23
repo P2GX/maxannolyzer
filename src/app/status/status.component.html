@@ -1,66 +1,51 @@
-<h1 class="main-title">MAxAnnoLyzer: Q/C and Status</h1>
-
- <div class="controls-right">
-  <button mat-flat-button color="primary" (click)="runQc()" [disabled]="isLoading()">
-    <mat-icon>{{ isLoading() ? 'sync' : 'fact_check' }}</mat-icon>
-    {{ isLoading() ? 'Running QC...' : 'Show QC' }}
-  </button>
-
-  <button mat-stroked-button (click)="openSettings()">
-    <mat-icon>settings</mat-icon>
-    Settings
-  </button>
-
-  <button mat-flat-button color="warn" (click)="cleanupQc()">
-    <mat-icon>delete_sweep</mat-icon>
-    Cleanup QC
-  </button>
-</div>
-
-@if (settings(); as currentSettings) {
-  <div class="settings-display">
-    <h3>Current Configuration</h3>
-    <div class="settings-grid">
-      @for (setting of currentSettings | keyvalue; track setting.key) {
-        <div class="setting-item">
-          <span class="setting-key"><strong>{{ setting.key }}:</strong></span>
-          <span class="setting-value">{{ setting.value }}</span>
-        </div>
-      }
-    </div>
+<header class="page-bar">
+  <h1 class="main-title">Quality control</h1>
+  <div class="page-bar-actions">
+    <button class="btn" (click)="openSettings()">Show settings</button>
+    <button class="btn btn-danger-light" (click)="cleanupQc()" [disabled]="isLoading()">Clean up labels</button>
+    <button class="btn btn-primary" (click)="runQc()" [disabled]="isLoading()">
+      {{ isLoading() ? 'Running...' : 'Run QC' }}
+    </button>
   </div>
-} @else {
-  <p class="muted">Click "Show Settings" to load configuration.</p>
-}
+</header>
 
-@if (qcEntries().length > 0) {
-    <div class="scroll-container">
-      <table mat-table [dataSource]="qcEntries()">
-        
-        <!-- Status Icon Column -->
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef> Status </th>
-          <td mat-cell *matCellDef="let entry">
-            <mat-icon [class.text-danger]="entry.isError" [class.text-success]="!entry.isError">
-              {{ entry.isError ? 'cancel' : 'check_circle' }}
-            </mat-icon>
-          </td>
-        </ng-container>
-
-        <!-- Item Column -->
-        <ng-container matColumnDef="item">
-          <th mat-header-cell *matHeaderCellDef> Item </th>
-          <td mat-cell *matCellDef="let entry"> <code>{{ entry.item }}</code> </td>
-        </ng-container>
-
-        <!-- Message Column -->
-        <ng-container matColumnDef="message">
-          <th mat-header-cell *matHeaderCellDef> Message </th>
-          <td mat-cell *matCellDef="let entry"> {{ entry.message }} </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="['status', 'item', 'message']; sticky: true"></tr>
-        <tr mat-row *matRowDef="let row; columns: ['status', 'item', 'message'];"></tr>
+<section class="card">
+  <h2 class="card-title">Results</h2>
+  @if (qcEntries().length > 0) {
+    <div class="table-container scroll">
+      <table class="data-table">
+        <thead><tr><th>Status</th><th>Item</th><th>Message</th></tr></thead>
+        <tbody>
+          @for (entry of qcEntries(); track $index) {
+            <tr>
+              <td>
+                <mat-icon [class.text-danger]="entry.isError" [class.text-success]="!entry.isError"
+                          [attr.aria-label]="entry.isError ? 'Error' : 'OK'" aria-hidden="false">
+                  {{ entry.isError ? 'cancel' : 'check_circle' }}
+                </mat-icon>
+              </td>
+              <td>{{ entry.item }}</td>
+              <td>{{ entry.message }}</td>
+            </tr>
+          }
+        </tbody>
       </table>
     </div>
+  } @else {
+    <p class="helper-text">Press "Run QC" to check the loaded annotations.</p>
   }
+</section>
+
+@if (settings(); as currentSettings) {
+  @if ((currentSettings | keyvalue).length > 0) {
+    <section class="card">
+      <h2 class="card-title">Current configuration</h2>
+      <dl class="settings-grid">
+        @for (setting of currentSettings | keyvalue; track setting.key) {
+          <dt>{{ setting.key }}</dt>
+          <dd>{{ setting.value }}</dd>
+        }
+      </dl>
+    </section>
+  }
+}
