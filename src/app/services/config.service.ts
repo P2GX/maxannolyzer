@@ -5,7 +5,6 @@ import { AppSettings, QcReportEntry } from '../models/settings-dto';
 import { TableRow } from '../files/files.component';
 import { NotificationService } from './notification.service';
 
-
 @Injectable({
   providedIn: 'root'
 })
@@ -13,26 +12,6 @@ export class ConfigService {
 
   notificationService = inject(NotificationService);
   
-
-
-
-
-
-  async selectHpJsonFile(): Promise<string | null> {
-    return await invoke<string | null>('select_hp_json_download_path');
-  }
-
-  async loadHumanPhenotypeOntology(hpJsonPath: string): Promise<void> {
-    return await invoke("load_hpo_from_hp_json", { hpoJsonPath:  hpJsonPath });
-  }
-
-  async getHpoVersion(): Promise<string | string > {
-    return await invoke<string | string>("get_hpo_version");
-  }
-
-  async getHpJsonPath(): Promise<string | string> {
-    return await invoke<string | string>("get_hp_json_path");
-  }
 
   async loadMaxo(): Promise<void> {
     await invoke<void>('load_maxo');
@@ -43,14 +22,6 @@ export class ConfigService {
   }
 
  
-
-  async hpoInitialized(): Promise<boolean > {
-    return await invoke<boolean>("hpo_initialized");
-  }
-
-  async checkReadiness(): Promise<boolean > {
-    return await invoke<boolean>("check_if_phetools_is_ready");
-  }
 
   
 
@@ -77,7 +48,6 @@ export class ConfigService {
     }
   }
 
-
   async doQc(): Promise<QcReportEntry[]> {
     return await invoke<QcReportEntry[]>("do_annotation_qc");
   }
@@ -102,7 +72,6 @@ export class ConfigService {
     return await invoke<MaxoAnnotation[]>("get_annots_for_maxo", {tid: tid});
   }
 
-
   async getAllSettings(): Promise<AppSettings> {
     return await invoke<AppSettings>('get_all_settings');
   }
@@ -110,6 +79,5 @@ export class ConfigService {
   async   getParent(currentHpo: string): Promise<string> {
      return await invoke<string>('get_hpo_parent', {current: currentHpo});
   }
-
 
 }

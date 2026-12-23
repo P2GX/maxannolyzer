@@ -4,10 +4,8 @@ use ontolius::{TermId, common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{Hierarchy
 use tauri_plugin_fs::FilePath;
 
 use super::{annotation_qc::AnnotationQc, maxo_annotation_container::MaxoAnnotationContainer, maxo_relation::MaxoRelation};
-use tauri::{AppHandle, Emitter};
 use super::analysis::{self, Analysis};
-use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_hpo_file, load_maxo_file}, settings::settings::Settings}; 
-use std::sync::Mutex;
+use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_hpo_file, load_maxo_file}, settings::settings::Settings}; 
 
 
 /// Main structure to contain information about annotating HPO terms to MAxO "diagnostic" terms
@@ -164,10 +162,6 @@ impl Maxolyzer {
     }
     pub fn get_maxo_autocomplete(&self) -> &Vec<String> {
         &self.maxo_auto_complete
-    }
-
-    pub fn hpo_version(&self) -> String {
-        "waiting for ontolius update".to_string()
     }
 
     pub fn hpo_n_terms(&self) -> usize {
@@ -378,10 +372,6 @@ impl Maxolyzer {
         }
     }
 
-    pub fn maxo_version(&self) -> String {
-        "waiting for ontolius update".to_string()
-    }
-
     pub fn maxo_n_terms(&self) -> usize {
         match &self.maxo {
             Some(maxo) => maxo.len(),
@@ -467,39 +457,3 @@ impl Maxolyzer {
     }
     
 }
-
-
-
-
-pub fn emit_settings_data_internal(
-    app: &AppHandle,
-    state: &Arc<Mutex<Maxolyzer>>,
-) -> Result<(), String> {
-    let maxolyzer = state.lock().unwrap();
-
-    let dto = SettingsDto::new(
-        maxolyzer.hpo_version(), 
-        maxolyzer.hpo_n_terms(),
-        maxolyzer.maxo_version(),
-        maxolyzer.maxo_n_terms(),
-        maxolyzer.maxo_n_terms(),
-        maxolyzer.n_annotations()
-    );
-
-    app.emit("settings-data", dto)
-        .map_err(|e| format!("Failed to emit settings-data: {}", e))
-}
-
-/* Tauri command wrapper
-#[tauri::command]
-pub async fn emit_settings_data(
-    app: AppHandle,
-    state: tauri::State<'_, Mutex<Arc<Maxolyzer>>>,
-) -> Result<(), String> {
-    let inner_arc = {
-        let lock = state.lock().unwrap(); 
-        lock.clone() 
-    };
-    let wrapped = Arc::new(Mutex::new(inner_arc));
-    emit_settings_data_internal(&app, &wrapped)
-}*/
