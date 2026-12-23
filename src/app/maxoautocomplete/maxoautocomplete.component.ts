@@ -1,4 +1,4 @@
-import { Component, effect, model, OnInit, output } from '@angular/core';
+import { Component, effect, model, signal, OnInit, output } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, switchMap, startWith, of, from } from 'rxjs';
 import { invoke } from '@tauri-apps/api/core';
@@ -23,7 +23,8 @@ import { MatCardModule } from '@angular/material/card';
 })
 export class MaxoAutocompleteComponent {
   control = new FormControl('');
-  options: string[] = [];
+  /* a signal, so that the list is redrawn when the results arrive */
+  options = signal<string[]>([]);
 
   selected = output<string>();
   // value is a two-way signal
@@ -46,7 +47,7 @@ export class MaxoAutocompleteComponent {
         }
         return of([]);
       })
-    ).subscribe(suggestions => this.options = suggestions);
+    ).subscribe(suggestions => this.options.set(suggestions));
   }
   
   onOptionSelected(event: any) {

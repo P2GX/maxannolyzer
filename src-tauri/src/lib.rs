@@ -19,6 +19,7 @@ use tauri::AppHandle;
 use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::status::StatusDto};
 use crate::dto::qc_entry::QcReportEntry;
 use crate::annotation::analysis::Analysis;
+use crate::annotation::ontology_update::UpdateReport;
 
 
 
@@ -39,7 +40,9 @@ pub fn run() {
         })
         .on_window_event(confirm_close)
         .invoke_handler(tauri::generate_handler![
-            cleanup_qc,
+            apply_ontology_updates,
+            check_ontology_updates,
+            delete_annotations_of_term,
             do_annotation_qc,
             get_all_settings,
             get_annots_for_hpo,
@@ -357,15 +360,21 @@ fn save_annotations<R: Runtime>(
 }
 
 #[tauri::command]
-fn cleanup_qc(
+async fn check_ontology_updates(singleton: State<'_, Arc<Mutex<Maxolyzer>>>) -> Result<UpdateReport, String> {
+    singleton.lock().unwrap().check_ontology_updates()
+}
+
+#[tauri::command]
+async fn apply_ontology_updates(singleton: State<'_, Arc<Mutex<Maxolyzer>>>) -> Result<usize, String> {
+    singleton.lock().unwrap().apply_ontology_updates()
+}
+
+#[tauri::command]
+fn delete_annotations_of_term(
     singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
-) -> Result<Vec<QcReportEntry>, String> {
-        let maxolyzer_arc: Arc<Mutex<Maxolyzer>> = Arc::clone(&*singleton); // dereference and clone
-        let mut maxolyzer_guard = maxolyzer_arc.lock().unwrap();
-        let qc_entries = maxolyzer_guard.cleanup_qc();
-        /*
-        */
-        Ok(qc_entries)
+    term_id: String,
+) -> Result<usize, String> {
+    singleton.lock().unwrap().delete_annotations_of_term(&term_id)
 }
 
 

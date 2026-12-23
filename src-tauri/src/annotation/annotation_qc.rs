@@ -2,9 +2,9 @@ use std::{collections::HashSet, str::FromStr, sync::Arc};
 
 use ontolius::{ontology::{csr::FullCsrOntology, OntologyTerms}, term::MinimalTerm, TermId};
 
-use crate::dto::{qc_entry::QcReportEntry, term_dto::TermDto};
+use crate::dto::qc_entry::QcReportEntry;
 
-use super::{maxo_annotation::MaxoAnnotation, maxo_annotation_container::MaxoAnnotationContainer};
+use super::maxo_annotation::MaxoAnnotation;
 
 
 
@@ -117,60 +117,6 @@ impl AnnotationQc {
         qc_results
     }
 
-    fn get_current_hpo_id_and_label(&self, annotation: &MaxoAnnotation) ->  Result<TermDto, String>  {
-        let hpo_id = annotation.hpo_id();
-        let tid = TermId::from_str(hpo_id).map_err(|e| e.to_string())?;
-        match self.hpo.primary_term_id(&tid) {
-            Some(primary_tid) => {
-                match self.hpo.term_by_id(primary_tid) {
-                    Some(term) => {return Ok(TermDto::new(primary_tid, term.name()));},
-                    None => {return Err(format!("Could not find term for '{hpo_id}' for annotation {annotation}"));},
-                }
-            },
-            None => Err(format!("Could not find primary id for Human Phenotype Ontology Term '{hpo_id}' for annotation {annotation}")),
-        }
-    }
-
-    fn get_current_maxo_id_and_label(&self, annotation: &MaxoAnnotation) ->  Result<TermDto, String>  {
-        let maxo_id = annotation.maxo_id();
-        let tid = TermId::from_str(maxo_id).map_err(|e| e.to_string())?;
-        match self.maxo.primary_term_id(&tid) {
-            Some(primary_tid) => {
-                match self.maxo.term_by_id(primary_tid) {
-                    Some(term) => {return Ok(TermDto::new(primary_tid, term.name()));},
-                    None => {return Err(format!("Could not find term for '{maxo_id}' for annotation {annotation}"));},
-                }
-            },
-            None => Err(format!("Could not find primary id for Medical Action Ontology Term '{maxo_id}' for annotation {annotation}")),
-        }
-    }
-
-    
-
-
-    pub fn cleanup(&self, container: &mut MaxoAnnotationContainer) -> Result<QcReportEntry, String> {
-        let mut n_updated_annots: u32 = 0;
-        let mut updated_annotations: Vec<MaxoAnnotation> = Vec::new();
-        for annot in container.get_sorted_annotations() {
-            let relation = annot.get_relation();
-            let creator_id = annot.creator_id();
-            let hpo = self.get_current_hpo_id_and_label(&annot)?;
-            let maxo = self.get_current_maxo_id_and_label(&annot)?;
-            let updated_annot = MaxoAnnotation::from_dto(hpo,  maxo, relation,creator_id);
-            if updated_annot != annot {
-                n_updated_annots += 1;
-            }
-            updated_annotations.push(updated_annot);
-        }
-
-        let content = format!("Updated {} annotations our of {}",
-            n_updated_annots, updated_annotations.len()
-        );
-        container.update_annotations(updated_annotations);
-        let info = QcReportEntry::info("Cleanup", content);
-        Ok(info)
-    }
-    
 }
 
 

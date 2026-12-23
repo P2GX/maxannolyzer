@@ -1,12 +1,13 @@
 use ontolius::common::hpo::PHENOTYPIC_ABNORMALITY;
 use ontolius::ontology::csr::FullCsrOntology;
-use ontolius::ontology::{HierarchyWalks, OntologyTerms};
+use ontolius::ontology::{TaxonomyWalk, OntologyTerms};
 use ontolius::term::MinimalTerm;
 use ontolius::TermId;
 use crate::dto::term_dto::TermDto;
 
 use super::maxo_annotation::MaxoAnnotation;
 use super::maxo_relation::MaxoRelation;
+use super::ontology_update::{Status, TermIndex};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{self, BufRead, BufReader};
@@ -230,6 +231,18 @@ impl MaxoAnnotationContainer {
 
     pub fn update_annotations(&mut self, annotation_list: Vec<MaxoAnnotation>) {
         self.annotation_set = annotation_list.into_iter().collect();
+        self.hpo_id_annotated_set = self.annotation_set.iter().map(|a| a.get_hpo_term_id()).collect();
+    }
+
+    /// Bring the list of omitted terms up to date as well
+    pub fn update_omitted(&mut self, hpo: &TermIndex) {
+        self.omitted_map = std::mem::take(&mut self.omitted_map)
+            .into_iter()
+            .map(|(id, label)| match hpo.status(&id, &label) {
+                Status::Update { id, label } => (id, label),
+                _ => (id, label),
+            })
+            .collect();
     }
 
     pub fn get_path(&self) -> PathBuf {

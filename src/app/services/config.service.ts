@@ -52,9 +52,6 @@ export class ConfigService {
     return await invoke<QcReportEntry[]>("do_annotation_qc");
   }
 
-  async cleanupQc(): Promise<QcReportEntry[]>{
-    return await invoke<QcReportEntry[]>("cleanup_qc");
-  }
 
   async saveAnnotations(): Promise<void> {
     return await invoke<void>("save_annotations");

@@ -1,11 +1,12 @@
 use std::{collections::HashMap, path::PathBuf, sync::Arc};
 
-use ontolius::{TermId, common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{HierarchyWalks, MetadataAware, OntologyTerms, csr::FullCsrOntology}, term::MinimalTerm};
+use ontolius::{TermId, common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{TaxonomyWalk, MetadataAware, OntologyTerms, csr::FullCsrOntology}, term::MinimalTerm};
 use tauri_plugin_fs::FilePath;
 
 use super::{annotation_qc::AnnotationQc, maxo_annotation_container::MaxoAnnotationContainer, maxo_relation::MaxoRelation};
 use super::analysis::{self, Analysis};
-use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_hpo_file, load_maxo_file}, settings::settings::Settings}; 
+use super::ontology_update::{self, TermIndex, UpdateReport};
+use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_hpo_file, load_maxo_file}, settings::settings::Settings};
 
 
 /// Main structure to contain information about annotating HPO terms to MAxO "diagnostic" terms
@@ -62,7 +63,7 @@ impl Maxolyzer {
         return maxolyzer;
     }
 
- 
+
 
     pub fn set_hpo(&mut self, hpo: Arc<FullCsrOntology>) {
         self.hpo = Some(hpo);
@@ -91,7 +92,7 @@ impl Maxolyzer {
             err
         })?;
         let omit_path = Settings::get_omit_file_path()?;
-        
+
         let maxo_annot_cont = MaxoAnnotationContainer::from_paths(&path, &omit_path)?;
         self.annotation_container = Some(maxo_annot_cont);
         self.settings.set_annotation_path(&file.to_string())?;
@@ -127,7 +128,7 @@ impl Maxolyzer {
                             let label = term.name();
                             let ac_string = format!("{tid} - {label}");
                             self.hpo_auto_complete.push(ac_string);
-                            
+
                         },
                         None => { eprintln!("Could not retrieve term for {}", tid); }
                     }
@@ -147,7 +148,7 @@ impl Maxolyzer {
                         Some(term) => {
                             let label = term.name();
                             let ac_string = format!("{tid} - {label}");
-                            self.maxo_auto_complete.push(ac_string); 
+                            self.maxo_auto_complete.push(ac_string);
                         },
                         None => { eprintln!("Could not retrieve term for {}", tid); }
                     }
@@ -240,15 +241,15 @@ impl Maxolyzer {
                     Some(hpo) => {
                         let hpo_clone = hpo.clone();
                         return container.get_next_unannotated_hpo(hpo_clone);
-                    } 
+                    }
                     None => return Err(format!("HPO not initialized")),
                 }
-            }, 
+            },
             None => Ok("".to_string()),
         }
     }
 
-   
+
     pub fn get_orcid(&self) -> String {
         match self.settings.get_orcid() {
             Ok(orc) => orc.to_string(),
@@ -297,7 +298,7 @@ impl Maxolyzer {
 
     pub fn save_biocurator_orcid(&mut self, orcid: String) -> Result<(), String> {
         self.settings.save_biocurator_orcid(orcid)
-    } 
+    }
 
     pub fn submit_maxo_annotation(
         &mut self,
@@ -418,32 +419,60 @@ impl Maxolyzer {
     }
 
 
-    pub fn cleanup_qc(&mut self) -> Vec<QcReportEntry> {
-        let hpo = match &self.hpo {
-            Some(hpo) => hpo,
-            None => { return vec![QcReportEntry::error("Failed to cleanup", "HPO not initialized")]; }
+    /// Read what the current ontology files say about their term ids
+    fn term_indexes(&self) -> Result<(TermIndex, TermIndex), String> {
+        let index = |path: Result<String, String>, prefix: &str| -> Result<TermIndex, String> {
+            let path = path?;
+            let json = std::fs::read_to_string(&path).map_err(|e| format!("Could not read {path}: {e}"))?;
+            TermIndex::from_json(&json, prefix)
         };
-
-        let maxo = match &self.maxo {
-            Some(maxo) => maxo,
-             None => { return vec![QcReportEntry::error("Failed to cleanup", "MAxO not initialized")]; }
-        };
-
-        let container = match &mut self.annotation_container {
-            Some(container) => container,
-            None => { return vec![QcReportEntry::error("Failed to cleanup", "Annotations not initialized")]; }
-        };
-        let annot_qc = AnnotationQc::new(hpo.clone(), maxo.clone());
-        match annot_qc.cleanup(container) {
-            Ok(qc) => {
-                self.unsaved_changes = true;
-                return vec![qc];
-            },
-            Err(e) => { return vec![QcReportEntry::error("Failed to cleanup", e.to_string())]; },
-        };
+        Ok((
+            index(self.settings.get_hp_json_path().map(|p| p.to_string()).map_err(|e| e.to_string()), "HP:")?,
+            index(self.settings.get_maxo_json_path().map(|p| p.to_string()).map_err(|e| e.to_string()), "MAXO:")?,
+        ))
     }
 
-    /// Add this term to the list of terms that we  cannot currently annotated 
+    pub fn check_ontology_updates(&self) -> Result<UpdateReport, String> {
+        let container = self.annotation_container.as_ref().ok_or("Load the annotations first")?;
+        let (hpo, maxo) = self.term_indexes()?;
+        Ok(ontology_update::report(&container.get_sorted_annotations(), &hpo, &maxo))
+    }
+
+    /// Change labels and replaced ids. Obsolete terms without a replacement are left alone.
+    pub fn apply_ontology_updates(&mut self) -> Result<usize, String> {
+        let (hpo, maxo) = self.term_indexes()?;
+        let container = self.annotation_container.as_mut().ok_or("Load the annotations first")?;
+        let mut n_changed = 0;
+        let annotations = container.get_sorted_annotations().iter()
+            .map(|old| {
+                let new = ontology_update::updated(old, &hpo, &maxo);
+                if new != *old {
+                    n_changed += 1;
+                }
+                new
+            })
+            .collect();
+        container.update_annotations(annotations);
+        container.update_omitted(&hpo);
+        if n_changed > 0 {
+            self.unsaved_changes = true;
+        }
+        Ok(n_changed)
+    }
+
+    /// Delete every annotation that uses this term (for obsolete terms without a replacement)
+    pub fn delete_annotations_of_term(&mut self, term_id: &str) -> Result<usize, String> {
+        let container = self.annotation_container.as_mut().ok_or("Load the annotations first")?;
+        let mut doomed = container.get_annots_for_hpo(term_id);
+        doomed.extend(container.get_annots_for_maxo(term_id));
+        let n_deleted = doomed.iter().filter(|a| container.remove_annotation(a)).count();
+        if n_deleted > 0 {
+            self.unsaved_changes = true;
+        }
+        Ok(n_deleted)
+    }
+
+    /// Add this term to the list of terms that we  cannot currently annotated
     /// because (for instance) we need to create a new MAxO term.
     pub fn set_not_annotated(&mut self, hpo_string: String) {
         let hpo_dto = match TermDto::from_string(hpo_string) {
@@ -455,5 +484,5 @@ impl Maxolyzer {
             self.unsaved_changes = true;
         };
     }
-    
+
 }

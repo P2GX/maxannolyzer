@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ontolius::common::hpo::PHENOTYPIC_ABNORMALITY;
-use ontolius::ontology::{csr::FullCsrOntology, HierarchyWalks, OntologyTerms};
+use ontolius::ontology::{csr::FullCsrOntology, TaxonomyWalk, OntologyTerms};
 use ontolius::term::MinimalTerm;
 use ontolius::TermId;
 use serde::Serialize;

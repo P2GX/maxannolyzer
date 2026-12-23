@@ -2,7 +2,6 @@
   <h1 class="main-title">Quality control</h1>
   <div class="page-bar-actions">
     <button class="btn" (click)="openSettings()">Show settings</button>
-    <button class="btn btn-danger-light" (click)="cleanupQc()" [disabled]="isLoading()">Clean up labels</button>
     <button class="btn btn-primary" (click)="runQc()" [disabled]="isLoading()">
       {{ isLoading() ? 'Running...' : 'Run QC' }}
     </button>
@@ -33,6 +32,68 @@
     </div>
   } @else {
     <p class="helper-text">Press "Run QC" to check the loaded annotations.</p>
+  }
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Ontology updates</h2>
+    <div class="button-row">
+      <button class="btn" (click)="checkUpdates()" [disabled]="isLoading()">Check for updates</button>
+      @if (updates()) {
+        <button class="btn btn-primary" (click)="applyUpdates()" [disabled]="isLoading() || automatic().length === 0">
+          Apply {{ automatic().length }} term updates
+        </button>
+        <button class="btn" (click)="save()" [disabled]="isLoading()">Save</button>
+      }
+    </div>
+  </div>
+
+  @if (updates(); as report) {
+    @if (report.changes.length === 0) {
+      <p class="helper-text">All terms in {{ report.nAnnotations }} annotations are up to date.</p>
+    }
+    @if (automatic().length > 0) {
+      <div class="table-container scroll">
+        <table class="data-table">
+          <thead><tr><th>Change</th><th>Now in the file</th><th>Becomes</th><th>Annotations</th></tr></thead>
+          <tbody>
+            @for (c of automatic(); track c.oldId + c.oldLabel) {
+              <tr>
+                <td>{{ c.ontology }} {{ c.kind === 'id' ? 'term replaced' : 'label' }}</td>
+                <td>{{ c.oldLabel }} <span class="mono text-muted">{{ c.oldId }}</span></td>
+                <td>{{ c.newLabel }} <span class="mono text-muted">{{ c.newId }}</span></td>
+                <td>{{ c.nAnnotations }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (report.nMerged > 0) {
+        <p class="helper-text">{{ report.nMerged }} rows will be identical to another row and be dropped.</p>
+      }
+    }
+    @if (manual().length > 0) {
+      <h3 class="card-title">Need your decision</h3>
+      <div class="table-container scroll">
+        <table class="data-table">
+          <thead><tr><th>Problem</th><th>Term</th><th>Consider instead</th><th>Annotations</th><th></th></tr></thead>
+          <tbody>
+            @for (c of manual(); track c.oldId + c.oldLabel) {
+              <tr>
+                <td>{{ c.ontology }} {{ c.kind === 'obsolete' ? 'obsolete term' : 'unknown id' }}</td>
+                <td>{{ c.oldLabel }} <span class="mono text-muted">{{ c.oldId }}</span></td>
+                <td>{{ c.consider.join('; ') || '-' }}</td>
+                <td>{{ c.nAnnotations }}</td>
+                <td><button class="btn btn-danger-light" (click)="deleteTerm(c)">Delete</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else {
+    <p class="helper-text">Load the new hp.json or maxo.json on the Files page, then check the annotations against it.</p>
   }
 </section>
 

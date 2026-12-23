@@ -1,4 +1,4 @@
-import { Component, output, effect, model } from '@angular/core';
+import { Component, output, effect, model, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, switchMap, startWith, of, from } from 'rxjs';
 import { invoke } from '@tauri-apps/api/core';
@@ -26,7 +26,8 @@ export class HpoAutocompleteComponent {
   selected = output<string>();
   
   control = new FormControl('');
-  options: string[] = [];
+  /* a signal, so that the list is redrawn when the results arrive */
+  options = signal<string[]>([]);
 
   constructor() {
     // Keep the bidirectional sync between signal and control
@@ -48,7 +49,7 @@ export class HpoAutocompleteComponent {
         }
         return of([]);
       })
-    ).subscribe(suggestions => this.options = suggestions);
+    ).subscribe(suggestions => this.options.set(suggestions));
   }
 
   // Called directly from the template when the user clicks an option

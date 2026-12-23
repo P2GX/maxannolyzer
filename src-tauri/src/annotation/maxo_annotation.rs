@@ -93,6 +93,16 @@ impl MaxoAnnotation {
         tid
     }
 
+    pub fn set_hpo(&mut self, id: String, label: String) {
+        self.hpo_id = id;
+        self.hpo_label = label;
+    }
+
+    pub fn set_maxo(&mut self, id: String, label: String) {
+        self.maxo_id = id;
+        self.maxo_label = label;
+    }
+
     pub fn hpo_id(&self) -> &str {
         &self.hpo_id
     }
