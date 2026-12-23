@@ -172,6 +172,18 @@ impl MaxoAnnotationContainer {
             1
         }
 
+    /// Remove one annotation. Returns false if there was no exact match.
+    pub fn remove_annotation(&mut self, annot: &MaxoAnnotation) -> bool {
+        if !self.annotation_set.remove(annot) {
+            return false;
+        }
+        // if that was the last one for this HPO term, the term counts as unannotated again
+        if !self.annotation_set.iter().any(|a| a.hpo_id() == annot.hpo_id()) {
+            self.hpo_id_annotated_set.remove(&annot.get_hpo_term_id());
+        }
+        true
+    }
+
     pub fn get_sorted_annotations(&self) -> Vec<MaxoAnnotation> {
         let mut annot_list: Vec<_> = self.annotation_set.iter().cloned().collect();
         annot_list.sort();

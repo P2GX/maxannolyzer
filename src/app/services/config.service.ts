@@ -90,6 +90,10 @@ export class ConfigService {
     return await invoke<void>("save_annotations");
   }
 
+  async deleteAnnotation(annotation: MaxoAnnotation): Promise<void> {
+    return await invoke<void>("delete_annotation", { annotation });
+  }
+
   async getAnnotsForHpo(tid: string): Promise<MaxoAnnotation[]> {
     return await invoke<MaxoAnnotation[]>("get_annots_for_hpo", {tid: tid});
   }

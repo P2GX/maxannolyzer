@@ -349,6 +349,16 @@ impl Maxolyzer {
         Ok((annotations_added, annotations_tried))
     }
 
+    pub fn delete_annotation(&mut self, annot: &MaxoAnnotation) -> Result<(), String> {
+        let container = self.annotation_container.as_mut()
+            .ok_or_else(|| "Annotations not initialized".to_string())?;
+        if !container.remove_annotation(annot) {
+            return Err(format!("Annotation not found: {annot}"));
+        }
+        self.unsaved_changes = true;
+        Ok(())
+    }
+
     pub fn save_annotations(&mut self) -> Result<usize, String> {
         match &self.annotation_container {
             Some(container) => {

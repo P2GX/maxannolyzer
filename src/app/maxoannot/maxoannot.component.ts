@@ -1,3 +1,4 @@
+import { ask } from "@tauri-apps/plugin-dialog";
 import { Component, OnInit, OnDestroy, signal, inject, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -131,6 +132,22 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
         this.notificationService.showError(`NOT saved: ${error}`);
       }
     }
+
+  async deleteAnnotation(annot: MaxoAnnotation) {
+    const confirmed = await ask(
+      `Delete the annotation ${annot.hpoLabel} \u2192 ${annot.maxoLabel}?`,
+      { title: "Delete annotation", kind: "warning" }
+    );
+    if (!confirmed) return;
+    try {
+      await this.configService.deleteAnnotation(annot);
+      await this.fetchAnnotationsForMaxo(annot.maxoId);
+      await this.appStatus.updateAnnotationStats();
+      this.notificationService.showSuccess("Annotation deleted. Press Save to keep the change.");
+    } catch (error) {
+      this.notificationService.showError(`Could not delete: ${error}`);
+    }
+  }
 
   ngOnDestroy() {
     this.unlisteners.forEach(unlisten => unlisten());

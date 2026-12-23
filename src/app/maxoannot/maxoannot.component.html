@@ -53,7 +53,7 @@
     <div class="table-container">
       <table class="data-table">
         <thead>
-          <tr><th>HPO term</th><th>Relation</th><th>Creator</th></tr>
+          <tr><th>HPO term</th><th>Relation</th><th>Creator</th><th></th></tr>
         </thead>
         <tbody>
           @for (annot of maxoAnnotations(); track $index) {
@@ -65,6 +65,11 @@
                 </span>
               </td>
               <td class="text-muted">{{ annot.creatorId }}</td>
+              <td>
+                <button class="btn-icon delete" (click)="deleteAnnotation(annot)" aria-label="Delete">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </td>
             </tr>
           }
         </tbody>
