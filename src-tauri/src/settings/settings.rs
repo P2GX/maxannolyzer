@@ -5,7 +5,7 @@ use dirs::home_dir;
 use serde::{Serialize, Deserialize};
 use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 
@@ -93,7 +93,8 @@ impl Settings {
     fn ensure_config_directory() -> Result<(), String> {
         let config_dir = Self::get_config_path()?;
         if !config_dir.exists() {
-            fs::create_dir_all(&config_dir).expect("Failed to create config directory");
+            fs::create_dir_all(&config_dir)
+                .map_err(|e| format!("Failed to create config directory: {e}"))?;
         }
         Ok(())
     }
@@ -166,30 +167,28 @@ impl Settings {
 
 
     pub fn load_settings() -> Settings {
-        let _ = Self::ensure_config_directory();
-        let path = Self::get_config_file();
-        if path.is_err() {
+        if let Err(e) = Self::ensure_config_directory() {
+            eprintln!("{e}");
             return Settings::empty();
         }
-        let path = path.unwrap();
-    
+        let Ok(path) = Self::get_config_file() else {
+            return Settings::empty();
+        };
         if !path.exists() {
-            // Write default settings if file doesn't exist
-            let default_settings = Settings::empty();
-            let toml_string = toml::to_string_pretty(&default_settings)
-                .expect("Could not serialize default settings");
-            fs::write(&path, toml_string).expect("Could not write settings file");
-            return default_settings;
+            return Settings::empty();
         }
-    
-        // Read and parse existing settings
-        let mut contents = String::new();
-        File::open(&path)
-            .expect("Could not open settings file")
-            .read_to_string(&mut contents)
-            .expect("Could not read settings file");
-    
-        toml::from_str(&contents).expect("Could not parse settings TOML")
+        let parsed = fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|text| toml::from_str(&text).map_err(|e| e.to_string()));
+        match parsed {
+            Ok(settings) => settings,
+            Err(e) => {
+                // keep the damaged file for inspection and start afresh
+                eprintln!("Ignoring damaged settings file {}: {e}", path.display());
+                let _ = fs::rename(&path, path.with_extension("toml.bad"));
+                Settings::empty()
+            }
+        }
     }
 
     pub fn save_settings(&self) -> Result<(), String> {
@@ -211,7 +210,6 @@ impl Settings {
 impl Default for Settings {
     
     fn default() -> Self {
-        let _ = Settings::ensure_config_directory().unwrap();
         Settings::load_settings()
     }
 }

@@ -5,7 +5,7 @@ use tauri_plugin_fs::FilePath;
 
 use super::{annotation_qc::AnnotationQc, maxo_annotation_container::MaxoAnnotationContainer, maxo_relation::MaxoRelation};
 use tauri::{AppHandle, Emitter};
-use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_ontology_from_str}, settings::settings::Settings}; 
+use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{SettingsDto, qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_hpo_file, load_maxo_file}, settings::settings::Settings}; 
 use std::sync::Mutex;
 
 
@@ -38,7 +38,7 @@ impl Maxolyzer {
             unsaved_changes: false,
         };
         if let Some(hppath) = hp_json {
-            if let Ok(hpo) = load_ontology_from_str(&hppath) {
+            if let Ok(hpo) = load_hpo_file(FilePath::Path(PathBuf::from(&hppath))) {
                     let hpo_arc = Arc::new(hpo);
                     maxolyzer.hpo = Some(hpo_arc.clone());
                     maxolyzer.initialize_hpo_autocomplete();
@@ -46,7 +46,7 @@ impl Maxolyzer {
             };
         };
         if let Some(mxpath) = maxo_json {
-            if let Ok(maxo) = load_ontology_from_str(&mxpath) {
+            if let Ok(maxo) = load_maxo_file(FilePath::Path(PathBuf::from(&mxpath))) {
                 let maxo_arc = Arc::new(maxo);
                 maxolyzer.maxo = Some(maxo_arc.clone());
                 maxolyzer.initialize_maxo_autocomplete();

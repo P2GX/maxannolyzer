@@ -109,7 +109,7 @@ async fn load_hpo(
         match app.dialog().file().blocking_pick_file() {
             Some(file) => {
                 let _ = app.emit("loadedHPO", "loading");
-                match ontology_loader::load_ontology(file.clone()) {
+                match ontology_loader::load_hpo_file(file.clone()) {
                     Ok(ontology) => {
                         let hpo_arc = Arc::new(ontology);
                         let mut guard = maxolyzer_arc.lock().unwrap();
@@ -118,13 +118,13 @@ async fn load_hpo(
                         let _ = guard.set_hp_json_path(file);
                         let _ = app.emit("loadedHPO", hpo_v);
                     },
-                    Err(_) => {
-                        let _ = app.emit("loadedHPO", "failure");
+                    Err(e) => {
+                        let _ = app.emit("loadedHPO", format!("error: {e}"));
                     }
                 }
             },
             None => {
-                let _ = app.emit("loadedHPO", "failure");
+                let _ = app.emit("loadedHPO", "cancelled");
             }
         }
     });
@@ -149,7 +149,7 @@ async fn load_maxo(
                 // Use the window handle to emit
                 let _ = window.emit("loadedMAxO", "loading");
 
-                match ontology_loader::load_ontology(file.clone()) {
+                match ontology_loader::load_maxo_file(file.clone()) {
                     Ok(ontology) => {
                         let maxo_arc = Arc::new(ontology);
                         let maxo_v = maxo_arc.version().to_string();
@@ -159,13 +159,13 @@ async fn load_maxo(
                         let _ = guard.set_maxo_json_path(file);
                         let _ = window.emit("loadedMAxO", maxo_v);
                     },
-                    Err(_) => {
-                        let _ = window.emit("loadedMAxO", "failure");
+                    Err(e) => {
+                        let _ = window.emit("loadedMAxO", format!("error: {e}"));
                     },
                 }
             },
             None => {
-                let _ = window.emit("loadedMAxO", "failure");
+                let _ = window.emit("loadedMAxO", "cancelled");
             }
         };
     });

@@ -72,7 +72,7 @@ impl MaxoAnnotationContainer {
                 annot_set.insert(annot);
             }
         }
-        let omit_map = Self::input_omitted_map(&omit_path);
+        let omit_map = Self::input_omitted_map(&omit_path)?;
 
         let mut hpo_id_set: HashSet<TermId> = HashSet::new();
         for annot in &annot_set {
@@ -116,21 +116,23 @@ impl MaxoAnnotationContainer {
         self.annotation_set.len()
     }
 
-     pub fn input_omitted_map(filename: &PathBuf) -> HashMap<String, String> {
+    pub fn input_omitted_map(filename: &PathBuf) -> Result<HashMap<String, String>, String> {
         let mut omit_map: HashMap<String, String> = HashMap::new();
-        let file = match File::open(&filename) {
+        let problem = |e: io::Error| format!("Could not read {}: {e}", filename.display());
+        let file = match File::open(filename) {
             Ok(f) => f,
-            Err(_) => return omit_map,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(omit_map),
+            Err(e) => return Err(problem(e)),
         };
-        let reader = io::BufReader::new(file);
-        for line in reader.lines() {
-            let line = line.unwrap();
+        for line in io::BufReader::new(file).lines() {
+            // stop rather than skip: saving a partial list would erase the rest
+            let line = line.map_err(problem)?;
             let mut parts = line.split('\t');
             if let (Some(key), Some(value)) = (parts.next(), parts.next()) {
                 omit_map.insert(key.to_string(), value.to_string());
             }
         }
-        omit_map
+        Ok(omit_map)
     }
 
     pub fn omit_term(&mut self, term: TermDto) {
