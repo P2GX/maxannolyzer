@@ -50,6 +50,8 @@ pub fn run() {
             get_hpo_autocomplete_terms,
             get_hpo_parent,
             get_maxo_autocomplete_terms,
+            get_maxo_descendants,
+            replace_maxo_term,
             get_next_unannotated_hpo,
             delete_annotation,
             get_analysis,
@@ -406,6 +408,24 @@ fn save_figure(path: String, data: Vec<u8>) -> Result<(), String> {
         return Err("The file name must end in .png or .pdf".to_string());
     }
     std::fs::write(&path, data).map_err(|e| format!("Could not write {path}: {e}"))
+}
+
+#[tauri::command]
+fn get_maxo_descendants(
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
+    maxo_id: String,
+) -> Result<Vec<String>, String> {
+    singleton.lock().unwrap().get_maxo_descendants(&maxo_id)
+}
+
+#[tauri::command]
+fn replace_maxo_term(
+    singleton: State<'_, Arc<Mutex<Maxolyzer>>>,
+    annotation: MaxoAnnotation,
+    new_maxo: String,
+    include_descendants: bool,
+) -> Result<usize, String> {
+    singleton.lock().unwrap().replace_maxo_term(&annotation, new_maxo, include_descendants)
 }
 
 #[tauri::command]

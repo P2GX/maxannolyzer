@@ -1,4 +1,5 @@
 import { ask } from "@tauri-apps/plugin-dialog";
+import { invoke } from "@tauri-apps/api/core";
 import { Component, OnInit, OnDestroy, signal, inject, effect } from '@angular/core';
 import { HpoAutocompleteComponent } from '../hpoautocomplete/hpoautocomplete.component';
 import { CommonModule } from '@angular/common';
@@ -56,6 +57,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
   constructor() {
      effect(() => {
       const hpo_selection = this.selectedHpoTerm();
+      this.replacing.set(null); // belongs to the previous phenotype
       if (!hpo_selection) {
         this.hpoAnnotations.set([]);
         return;
@@ -131,6 +133,42 @@ export class AnnotComponent implements OnInit, OnDestroy {
       this.notificationService.showError(`Could not retrieve annotations for ${tid}:${error}.`)
     } finally {
       this.isSearching.set(false);
+    }
+  }
+
+  /* the annotation whose MAxO term is being made more specific, and the choices */
+  replacing = signal<{ annot: MaxoAnnotation; terms: string[] } | null>(null);
+  replaceInDescendants = signal(false);
+
+  async startReplace(annot: MaxoAnnotation) {
+    try {
+      const terms = await invoke<string[]>('get_maxo_descendants', { maxoId: annot.maxoId });
+      if (terms.length === 0) {
+        this.replacing.set(null);
+        this.notificationService.showError(`${annot.maxoLabel} has no more specific terms`);
+        return;
+      }
+      this.replaceInDescendants.set(false);
+      this.replacing.set({ annot, terms });
+    } catch (error) {
+      this.notificationService.showError(`${error}`);
+    }
+  }
+
+  async replaceWith(newMaxo: string) {
+    const current = this.replacing();
+    if (!current) return;
+    try {
+      const n = await invoke<number>('replace_maxo_term', {
+        annotation: current.annot, newMaxo, includeDescendants: this.replaceInDescendants()
+      });
+      this.replacing.set(null);
+      this.lastMaxoTerm = newMaxo;
+      await this.fetchAnnotations(current.annot.hpoId);
+      await this.appStatus.updateAnnotationStats();
+      this.notificationService.showSuccess(`Replaced ${n} annotation(s). Press Save to keep the change.`);
+    } catch (error) {
+      this.notificationService.showError(`Could not replace: ${error}`);
     }
   }
 

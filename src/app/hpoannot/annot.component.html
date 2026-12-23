@@ -52,6 +52,7 @@
               </td>
               <td class="text-muted">{{ annot.creatorId }}</td>
               <td>
+                <button class="btn" (click)="startReplace(annot)">More specific&hellip;</button>
                 <button class="btn-icon delete" (click)="deleteAnnotation(annot)" aria-label="Delete">
                   <mat-icon>delete</mat-icon>
                 </button>
@@ -61,6 +62,22 @@
         </tbody>
       </table>
     </div>
+    @if (replacing(); as r) {
+      <div class="card-header">
+        <span>Replace <strong>{{ r.annot.maxoLabel }}</strong> with:</span>
+        <button class="btn" (click)="replacing.set(null)">Cancel</button>
+      </div>
+      <label class="radio-label">
+        <input type="checkbox" [checked]="replaceInDescendants()"
+              (change)="replaceInDescendants.set($any($event.target).checked)" />
+        <span>Also in HPO descendants that have {{ r.annot.maxoLabel }}</span>
+      </label>
+      <div class="button-row" style="flex-wrap: wrap">
+        @for (term of r.terms; track term) {
+          <button class="btn" (click)="replaceWith(term)">{{ term.split(' - ')[1] }}</button>
+        }
+      </div>
+    }
   } @else {
     <p class="helper-text">{{ selectedHpoTerm() ? 'No MAxO annotations for this term yet.' : 'Choose a phenotype first.' }}</p>
   }

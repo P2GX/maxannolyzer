@@ -187,6 +187,41 @@ impl MaxoAnnotationContainer {
         true
     }
 
+    /// Swap one MAxO term for another in the annotations of the given HPO terms that have the
+    /// same relation. Returns the number of annotations changed.
+    pub fn replace_maxo(
+        &mut self,
+        hpo_ids: &HashSet<String>,
+        old_maxo_id: &str,
+        relation: MaxoRelation,
+        new_maxo: &TermDto,
+        orcid: &str,
+    ) -> usize {
+        let old: Vec<MaxoAnnotation> = self.annotation_set.iter()
+            .filter(|a| a.maxo_id() == old_maxo_id
+                && a.get_relation() == relation
+                && hpo_ids.contains(a.hpo_id()))
+            .cloned()
+            .collect();
+        for annot in &old {
+            self.annotation_set.remove(annot);
+            let mut new = MaxoAnnotation::from_dto(
+                TermDto::new(&annot.get_hpo_term_id(), annot.hpo_label()),
+                new_maxo.clone(),
+                relation.clone(),
+                orcid,
+            );
+            // if the new term is already annotated, the two rows become one
+            let exists = self.annotation_set.iter().any(|a| a.hpo_id() == new.hpo_id()
+                && a.maxo_id() == new.maxo_id()
+                && a.get_relation() == relation);
+            if !exists {
+                self.annotation_set.insert(std::mem::replace(&mut new, annot.clone()));
+            }
+        }
+        old.len()
+    }
+
     pub fn get_sorted_annotations(&self) -> Vec<MaxoAnnotation> {
         let mut annot_list: Vec<_> = self.annotation_set.iter().cloned().collect();
         annot_list.sort();
@@ -249,4 +284,38 @@ impl MaxoAnnotationContainer {
         self.path.clone()
     }
 
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_replace_maxo() -> Result<(), String> {
+        let dir = std::env::temp_dir().join(format!("maxo-replace-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let path = dir.join("annotations.tsv");
+        let row = |hpo: &str, maxo: &str| format!("{hpo}\tx\tis_observable_through\t{maxo}\tm\tORCID:0");
+        let lines = [
+            "#description".to_string(),
+            "#version".to_string(),
+            EXPECTED_HEADER_FIELDS.join("\t"),
+            row("HP:0000001", "MAXO:0000001"),
+            row("HP:0000002", "MAXO:0000001"),
+            row("HP:0000002", "MAXO:0000002"), // already has the new term
+            row("HP:0000003", "MAXO:0000001"), // not in the list of HPO terms
+        ];
+        std::fs::write(&path, lines.join("\n")).map_err(|e| e.to_string())?;
+        let mut container = MaxoAnnotationContainer::from_paths(&path, &dir.join("omit.tsv"))?;
+        let ids = HashSet::from(["HP:0000001".to_string(), "HP:0000002".to_string()]);
+        let new_maxo = TermDto::from_string("MAXO:0000002 - child".to_string())?;
+
+        let n = container.replace_maxo(&ids, "MAXO:0000001", MaxoRelation::Observable, &new_maxo, "ORCID:1");
+
+        assert_eq!(n, 2);
+        assert_eq!(container.annotation_count(), 3);
+        assert_eq!(container.get_annots_for_maxo("MAXO:0000002").len(), 2);
+        assert_eq!(container.get_annots_for_maxo("MAXO:0000001").len(), 1);
+        std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())
+    }
 }

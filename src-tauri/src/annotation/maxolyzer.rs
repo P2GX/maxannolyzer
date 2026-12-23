@@ -1,4 +1,4 @@
-use std::{collections::HashMap, path::PathBuf, sync::Arc};
+use std::{collections::{HashMap, HashSet}, path::PathBuf, sync::Arc};
 
 use ontolius::{TermId, common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{TaxonomyWalk, MetadataAware, OntologyTerms, csr::FullCsrOntology}, term::MinimalTerm};
 use tauri_plugin_fs::FilePath;
@@ -353,6 +353,43 @@ impl Maxolyzer {
         }
         self.unsaved_changes = true;
         Ok(())
+    }
+
+    /// The more specific MAxO terms below this one, as "id - label"
+    pub fn get_maxo_descendants(&self, maxo_id: &str) -> Result<Vec<String>, String> {
+        let maxo = self.maxo.as_ref().ok_or("Load MAxO first")?;
+        let tid: TermId = maxo_id.parse().map_err(|_| format!("Could not parse {maxo_id}"))?;
+        let mut terms: Vec<(String, String)> = maxo.iter_descendant_ids(&tid)
+            .filter_map(|t| maxo.term_by_id(t).map(|term| (term.name().to_string(), t.to_string())))
+            .collect();
+        terms.sort();
+        Ok(terms.into_iter().map(|(label, id)| format!("{id} - {label}")).collect())
+    }
+
+    /// Replace the MAxO term of an annotation, optionally also for the HPO descendants
+    /// that have the same MAxO term and relation
+    pub fn replace_maxo_term(
+        &mut self,
+        annot: &MaxoAnnotation,
+        new_maxo: String,
+        include_descendants: bool,
+    ) -> Result<usize, String> {
+        let new_maxo = TermDto::from_string(new_maxo)?;
+        let orcid = self.get_orcid();
+        let mut hpo_ids = HashSet::from([annot.hpo_id().to_string()]);
+        if include_descendants {
+            let hpo = self.hpo.as_ref().ok_or("Load the HPO first")?;
+            hpo_ids.extend(hpo.iter_descendant_ids(&annot.get_hpo_term_id()).map(|t| t.to_string()));
+        }
+        let container = self.annotation_container.as_mut()
+            .ok_or_else(|| "Annotations not initialized".to_string())?;
+        let n = container.replace_maxo(
+            &hpo_ids, annot.maxo_id(), annot.get_relation(), &new_maxo, &orcid);
+        if n == 0 {
+            return Err(format!("Annotation not found: {annot}"));
+        }
+        self.unsaved_changes = true;
+        Ok(n)
     }
 
     pub fn analyze_annotations(&self) -> Result<Analysis, String> {
