@@ -6,7 +6,8 @@
     "start": "nx serve",
     "build": "nx build --base-href ./",
     "watch": "nx build --watch --configuration development",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "version": "node scripts/sync-version.mjs"
   },
   "private": true,
   "dependencies": {

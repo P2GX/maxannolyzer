@@ -1,4 +1,4 @@
-site_name: maxannalyzer
+site_name: MaxAnnoLyzer
 
 theme:
   name: "material"
@@ -42,12 +42,17 @@ theme:
       example: octicons/beaker-16
       quote: octicons/quote-16
 
+repo_url: https://github.com/P2GX/maxannolyzer
+site_url: https://p2gx.github.io/maxannolyzer/
 
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - pymdownx.superfences
 
 nav:
-- Home: 'index.md'
-- For developers: 'developers.md'
-- Internal: 'internal.md'
-
-
-
+  - Home: index.md
+  - Installation: installation.md
+  - User guide: guide.md
+  - For developers: developers.md

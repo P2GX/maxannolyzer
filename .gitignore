@@ -6,7 +6,9 @@ node_modules
 .claude/worktrees
 .nx/polygraph
 .nx/self-healing
-src-tauri/Cargo.lock
+src-tauri/target/
+site/
+dist/
 .angular/
 .nx/
 dist/
