@@ -256,15 +256,11 @@ Requirements:
 2. Clinical Rationale: Briefly explain why this is the preferred modality for this specific HPO term.
 
 3. Evidence: Provide at least one peer-reviewed PMID reference supporting the use of this modality for this phenotype.`;
-    if (!promptTemplate) return;
     try {
-      const jsonString = JSON.stringify(promptTemplate, null, 2);
-      // Use the standard Web Clipboard API
-      await navigator.clipboard.writeText(jsonString);
-      //this.copySuccess.set(true);
-      //setTimeout(() => this.copySuccess.set(false), 2000);
+      await navigator.clipboard.writeText(promptTemplate);
+      this.notificationService.showSuccess("Prompt copied to the clipboard");
     } catch (err) {
-      console.error('Failed to copy!', err);
+      this.notificationService.showError(`Could not copy the prompt: ${err}`);
     }
   }
 
