@@ -278,6 +278,15 @@ export class AnnotComponent implements OnInit, OnDestroy {
     return term.split(' ')[0]; // Takes "HP:6001373" from the string
   }
 
+   async copyHpoTerm(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.selectedHpoTerm());
+      this.notificationService.showSuccess("Term copied to the clipboard");
+    } catch (err) {
+      this.notificationService.showError(`Could not copy the term: ${err}`);
+    }
+  }
+
    async generatePrompt(): Promise<void> {
     const hpoLabel = this.selectedHpoTerm();
     if (!hpoLabel) {

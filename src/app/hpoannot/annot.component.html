@@ -24,6 +24,7 @@
         {{ selectedHpoTerm() }}
         <mat-icon class="external-icon">open_in_new</mat-icon>
       </a>
+      <button (click)="copyHpoTerm()" class="btn-reset">Copy term</button>
       <button (click)="resetHpo()" class="btn-reset">Change</button>
     </div>
   } @else {
