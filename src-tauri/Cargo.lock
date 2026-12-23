@@ -2071,7 +2071,7 @@ dependencies = [
 
 [[package]]
 name = "maxannolyzer"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "dirs",
  "once_cell",
