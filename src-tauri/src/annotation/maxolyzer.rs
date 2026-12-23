@@ -18,6 +18,7 @@ pub struct Maxolyzer {
     annotation_container: Option<MaxoAnnotationContainer>,
     hpo_auto_complete: Vec<String>,
     maxo_auto_complete: Vec<String>,
+    unsaved_changes: bool,
 }
 
 
@@ -34,6 +35,7 @@ impl Maxolyzer {
             annotation_container: None,
             hpo_auto_complete: vec![],
             maxo_auto_complete: vec![],
+            unsaved_changes: false,
         };
         if let Some(hppath) = hp_json {
             if let Ok(hpo) = load_ontology_from_str(&hppath) {
@@ -73,7 +75,14 @@ impl Maxolyzer {
         self.initialize_maxo_autocomplete();
     }
 
+    pub fn has_unsaved_changes(&self) -> bool {
+        self.unsaved_changes
+    }
+
     pub fn load_annots(&mut self, file: FilePath ) -> Result<(), String> {
+        if self.unsaved_changes {
+            return Err("Save your changes before loading another file".to_string());
+        }
         let path_option = file.as_path();
         let path: PathBuf = path_option
         .map(|p| p.to_path_buf())
@@ -334,14 +343,18 @@ impl Maxolyzer {
             annotations_added += container.add_annotation(&hpo_dto, &maxo_dto, maxo_relation.clone(), &orcid);
             annotations_tried += 1;
         }
+        if annotations_added > 0 {
+            self.unsaved_changes = true;
+        }
         Ok((annotations_added, annotations_tried))
     }
 
-    pub fn save_annotations(&self) -> Result<usize, String> {
+    pub fn save_annotations(&mut self) -> Result<usize, String> {
         match &self.annotation_container {
             Some(container) => {
                 let n_total_annots = container.annotation_count();
-                container.serialize().map_err(|e| e.to_string())?;
+                container.serialize()?;
+                self.unsaved_changes = false;
                 Ok(n_total_annots)
             }
             None => Err(format!("Annotations not initialized")),
@@ -415,7 +428,10 @@ impl Maxolyzer {
         };
         let annot_qc = AnnotationQc::new(hpo.clone(), maxo.clone());
         match annot_qc.cleanup(container) {
-            Ok(qc) => { return vec![qc]; },
+            Ok(qc) => {
+                self.unsaved_changes = true;
+                return vec![qc];
+            },
             Err(e) => { return vec![QcReportEntry::error("Failed to cleanup", e.to_string())]; },
         };
     }
@@ -429,6 +445,7 @@ impl Maxolyzer {
         };
         if let Some(ref mut contain) =  self.annotation_container {
             contain.omit_term(hpo_dto);
+            self.unsaved_changes = true;
         };
     }
     

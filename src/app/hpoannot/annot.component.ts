@@ -35,14 +35,14 @@ export class AnnotComponent implements OnInit, OnDestroy {
   hpoAnnotations = signal<MaxoAnnotation[]>([]);
   isSearching = signal<boolean>(false);
 
-  
+
   unlisten: UnlistenFn | undefined;
 
   hpoInputString = signal('');
   maxoInputString = signal('');
   readonly default_relation: string = "is_observable_through";
   readonly prenatal_relation: string = "";
-  selectedRelation = signal(this.default_relation); 
+  selectedRelation = signal(this.default_relation);
   // for the radio button, controls whether we also add annotations for the descendants of an HPO term
   includeDescendants = signal(false);
 
@@ -64,12 +64,16 @@ export class AnnotComponent implements OnInit, OnDestroy {
     });
   }
 
-  saveAnnotation() {
-    this.configService.saveAnnotations();
-    this.notificationService.showSuccess("Saved annotations");
+  async saveAnnotation() {
+    try {
+      await this.configService.saveAnnotations();
+      this.notificationService.showSuccess("Saved annotations");
+    } catch (error) {
+      this.notificationService.showError(`NOT saved: ${error}`);
+    }
   }
 
- 
+
 
 
   async ngOnInit() {
@@ -89,7 +93,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
   onSelectedMaxo($event: string) {
     console.log("onSelectedMaxo", $event);
     this.selectedMaxoTerm.set($event);
-  } 
+  }
 
   resetHpo() {
     this.selectedHpoTerm.set('');
@@ -131,7 +135,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
     this.notificationService.showError("Delete annotation not implemented")
   }
 
-  
+
 
   ngOnDestroy() {
     if (this.unlisten) this.unlisten();
@@ -149,9 +153,9 @@ export class AnnotComponent implements OnInit, OnDestroy {
       this.notificationService.showError("Cannot submit annotation with empty MAxO term");
       return;
     }
-    this.clearDescendants();
     try {
       const hpId = await this.configService.submitAnnotation(hpoTerm,  maxoTerm, this.selectedRelation(), this.includeDescendants());
+      this.clearDescendants();
       this.selectedHpoTerm.set(hpoTerm);
       this.lastMaxoTerm = this.selectedMaxoTerm();
       this.selectedMaxoTerm.set('');
@@ -178,7 +182,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
     } catch (error) {
         this.notificationService.showError(`Failed to Getting next unannotated HPO ${error}.`);
         this.hpoInputString.set('');
-   
+
     } finally {
       this.appStatus.updateAnnotationStats();
     }
@@ -220,7 +224,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
     }
     const promptTemplate = `You are a senior clinical geneticist and medical informaticist specializing in the Human Phenotype Ontology (HPO).
 
-Task: For the HPO term ${hpoLabel}, identify the top 3 gold-standard diagnostic examinations used to clinically confirm or evaluate this phenotype. 
+Task: For the HPO term ${hpoLabel}, identify the top 3 gold-standard diagnostic examinations used to clinically confirm or evaluate this phenotype.
 
 Requirements:
 1. Diagnostic Modality: Name the specific test (e.g., Dynamic Expiratory CT, Electromyography).

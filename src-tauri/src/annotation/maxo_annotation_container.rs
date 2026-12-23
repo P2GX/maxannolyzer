@@ -67,6 +67,8 @@ impl MaxoAnnotationContainer {
                 headers.push(line.clone());
             } else {
                 let annot = MaxoAnnotation::from_row(line)?;
+                annot.hpo_id().parse::<TermId>()
+                    .map_err(|_| format!("Line {}: bad HPO id '{}'", i + 1, annot.hpo_id()))?;
                 annot_set.insert(annot);
             }
         }
@@ -77,7 +79,7 @@ impl MaxoAnnotationContainer {
             let tid = annot.get_hpo_term_id();
             hpo_id_set.insert(tid);
         }
-        Ok(Self { 
+        Ok(Self {
             annotation_set: annot_set,
             hpo_id_annotated_set: hpo_id_set,
             path: annot_path.clone(),
@@ -87,7 +89,7 @@ impl MaxoAnnotationContainer {
         })
     }
 
-    
+
     pub fn get_annots_for_hpo(&self, term_id: &str) -> Vec<MaxoAnnotation> {
         let annots = self.annotation_set.iter()
             .filter(|a|  a.hpo_id() == term_id)
@@ -119,11 +121,11 @@ impl MaxoAnnotationContainer {
         let file = match File::open(&filename) {
             Ok(f) => f,
             Err(_) => return omit_map,
-        };  
+        };
         let reader = io::BufReader::new(file);
         for line in reader.lines() {
             let line = line.unwrap();
-            let mut parts = line.split('\t'); 
+            let mut parts = line.split('\t');
             if let (Some(key), Some(value)) = (parts.next(), parts.next()) {
                 omit_map.insert(key.to_string(), value.to_string());
             }
@@ -156,8 +158,8 @@ impl MaxoAnnotationContainer {
 
 
     pub fn add_annotation(&mut self,
-        hpo_dto: &TermDto, 
-        maxo_dto: &TermDto, 
+        hpo_dto: &TermDto,
+        maxo_dto: &TermDto,
         relation: MaxoRelation,
         orcid: &str) -> i32 {
             let annot: MaxoAnnotation = MaxoAnnotation::from_dto(hpo_dto.clone(), maxo_dto.clone(), relation, orcid);
@@ -169,7 +171,7 @@ impl MaxoAnnotationContainer {
             self.hpo_id_annotated_set.insert(hpo_id); // We are done with annotating this HPO term
             1
         }
-    
+
     pub fn get_sorted_annotations(&self) -> Vec<MaxoAnnotation> {
         let mut annot_list: Vec<_> = self.annotation_set.iter().cloned().collect();
         annot_list.sort();
@@ -184,26 +186,30 @@ impl MaxoAnnotationContainer {
 
 
     pub fn serialize_annots(&self) -> std::io::Result<()> {
-        let file = File::create(self.path.clone())?; 
-        let mut writer = BufWriter::new(file);
-        let annot_list = self.get_sorted_annotations();
+        let tmp = self.path.with_extension("tmp");
+        let mut writer = BufWriter::new(File::create(&tmp)?);
         for line in &self.header_lines {
             writeln!(writer, "{}", line)?;
         }
-        for annot in annot_list {
-            let line = annot.to_row().join("\t");
-            writeln!(writer, "{}", line)?;
+        for annot in self.get_sorted_annotations() {
+            writeln!(writer, "{}", annot.to_row().join("\t"))?;
         }
-        Ok(())
+        Self::commit(writer, &tmp, &self.path)
     }
 
     fn serialize_omits(&self) -> std::io::Result<()> {
-        let file = File::create(self.omitted_file.clone())?; 
-        let mut writer = BufWriter::new(file);
+        let tmp = self.omitted_file.with_extension("tmp");
+        let mut writer = BufWriter::new(File::create(&tmp)?);
         for (key, value) in &self.omitted_map {
-            writeln!(writer, "{}\t{}", key, value)?; 
+            writeln!(writer, "{}\t{}", key, value)?;
         }
-        Ok(())
+        Self::commit(writer, &tmp, &self.omitted_file)
+    }
+
+    /// Flush to disk, then swap the new file in with a single rename
+    fn commit(writer: BufWriter<File>, tmp: &PathBuf, target: &PathBuf) -> std::io::Result<()> {
+        writer.into_inner()?.sync_all()?;
+        std::fs::rename(tmp, target)
     }
 
 

@@ -14,6 +14,18 @@
 /* Your existing Material Theme */
 @import "@angular/material/prebuilt-themes/indigo-pink.css";
 
+:root {
+  --md-sys-color-primary: #1f3a5f;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #a9c7f0;
+  --md-sys-color-primary-hover: #31547f;
+  --md-sys-color-background: #f6f7f9;
+  --shadow-header: rgba(0, 0, 0, 0.15);
+  --font-display: 1.5rem;
+  --font-highlight: 1.1rem;
+  --font-standard: 0.875rem;
+}
+
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 
@@ -30,7 +42,7 @@ $text-small: 0.75rem;
 
 .search-section {
   padding: 0 $spacing-unit;
-  
+
   .status-indicator {
     display: flex;
     align-items: center;
@@ -111,7 +123,7 @@ $text-small: 0.75rem;
   &-submit  { background-color: #9333ea; color: white; }
   &-info    { background-color: #3b82f6; color: white; }
   &-danger  { background-color: #dc2626; color: white; }
-  
+
   &-danger-light { background-color: #fecaca; color: #000; }
   &-warning      { background-color: #ffedd5; color: #000; }
   &-success-light { background-color: #dcfce7; color: #000; }
@@ -128,7 +140,7 @@ $text-small: 0.75rem;
   border-radius: 0.25rem;
   border: none;
   cursor: pointer;
-  
+
   &:hover { background-color: #d1d5db; }
 }
 

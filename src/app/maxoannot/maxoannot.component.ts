@@ -27,7 +27,7 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
   selectedHpoTerm = signal("");
   maxoAnnotations = signal<MaxoAnnotation[]>([]);
   isSearching = signal<boolean>(false);
-  
+
   // Input Strings for Autocomplete
   maxoInputString = signal('');
   hpoInputString = signal('');
@@ -65,7 +65,7 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
   async fetchAnnotationsForMaxo(mid: string) {
     if (!mid) return;
     this.isSearching.set(true);
-   
+
    try {
       const result = await this.configService.getAnnotsForMaxo(mid);
       this.maxoAnnotations.set(result);
@@ -104,11 +104,11 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
     try {
       // Reuse the same submit logic as the original component
       const mid = await this.configService.submitAnnotation(hpo, maxo, this.selectedRelation(), this.includeDescendants());
-      
+
       // Clear HPO but keep MAxO selected to add more HPOs to it
       this.selectedHpoTerm.set('');
       this.hpoInputString.set('');
-      
+
       // Refresh the table
       const cleanMid = maxo.split("-")[0].trim();
       this.fetchAnnotationsForMaxo(cleanMid);
@@ -118,10 +118,14 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
     }
   }
 
-  saveAnnotation() {
-    this.configService.saveAnnotations();
-    this.notificationService.showSuccess("Saved all changes to disk.");
-  }
+    async saveAnnotation() {
+      try {
+        await this.configService.saveAnnotations();
+        this.notificationService.showSuccess("Saved annotations");
+      } catch (error) {
+        this.notificationService.showError(`NOT saved: ${error}`);
+      }
+    }
 
   ngOnDestroy() {
     this.unlisteners.forEach(unlisten => unlisten());
