@@ -9,6 +9,7 @@ interface TermCount { id: string; label: string; count: number; }
 interface SystemCount { id: string; label: string; annotations: number; annotatedTerms: number; totalTerms: number; }
 interface Analysis {
   nAnnotations: number;
+  nHpoTerms: number;
   byMaxo: TermCount[];
   bySystem: SystemCount[];
   maxoPerHpo: number[];
@@ -63,6 +64,12 @@ export class AnalysisComponent implements OnInit {
   readonly left = LEFT;
   readonly right = RIGHT;
   readonly base = BASE;
+
+  summary = computed(() => {
+    const d = this.data();
+    return d ? `${fmt(d.nAnnotations)} diagnostic annotations comprising ${fmt(d.nHpoTerms)} unique HPO terms `
+      + `and ${fmt(d.byMaxo.length)} unique MAxO terms.` : '';
+  });
 
   maxoMax = computed(() => niceMax(this.data()?.byMaxo[0]?.count ?? 1));
   gridlines = computed(() => [0, 0.25, 0.5, 0.75, 1].map(f => ({
@@ -194,6 +201,15 @@ export class AnalysisComponent implements OnInit {
     try {
       await navigator.clipboard.writeText(text);
       this.notificationService.showSuccess(`Copied ${rows.length} rows`);
+    } catch (error) {
+      this.notificationService.showError(`Could not copy: ${error}`);
+    }
+  }
+
+  async copySummary() {
+    try {
+      await navigator.clipboard.writeText(this.summary());
+      this.notificationService.showSuccess('Copied sentence');
     } catch (error) {
       this.notificationService.showError(`Could not copy: ${error}`);
     }

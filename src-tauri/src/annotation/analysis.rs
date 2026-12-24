@@ -32,6 +32,8 @@ pub struct SystemCount {
 #[serde(rename_all = "camelCase")]
 pub struct Analysis {
     pub n_annotations: usize,
+    /// number of different HPO terms with at least one annotation
+    pub n_hpo_terms: usize,
     /// number of different HPO terms per MAxO term, largest first
     pub by_maxo: Vec<TermCount>,
     /// annotations per top-level organ system, largest first
@@ -104,5 +106,5 @@ pub fn analyze(annotations: &[MaxoAnnotation], hpo: &FullCsrOntology) -> Analysi
     }
     sort_counts(&mut most_annotated_hpo);
 
-    Analysis { n_annotations: annotations.len(), by_maxo, by_system, maxo_per_hpo, most_annotated_hpo }
+    Analysis { n_annotations: annotations.len(), n_hpo_terms: per_term.len(), by_maxo, by_system, maxo_per_hpo, most_annotated_hpo }
 }

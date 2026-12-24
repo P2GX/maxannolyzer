@@ -9,6 +9,13 @@
 @if (data(); as d) {
   <section class="card">
     <div class="card-header">
+      <p>{{ summary() }}</p>
+      <button class="btn" (click)="copySummary()">Copy</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
       <h2 class="card-title">HPO terms per MAxO term ({{ d.byMaxo.length | number }} MAxO terms, ranked)</h2>
       <div class="button-row">
         <button class="btn" (click)="topOnly.set(!topOnly()); hovered.set(null)">
