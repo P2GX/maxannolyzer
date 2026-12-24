@@ -1,5 +1,11 @@
 <header class="page-bar">
   <h1 class="main-title">HPO &rarr; MAxO</h1>
+  @if (progress(); as p) {
+    <span class="helper-text">
+      {{ p.remaining | number }} of {{ p.total | number }} HPO terms left to annotate
+      @if (p.skipped > 0) { &middot; {{ p.skipped | number }} skipped }
+    </span>
+  }
   <div class="page-bar-actions">
     @if (hasUnsaved()) {
       <span class="unsaved">Unsaved changes</span>

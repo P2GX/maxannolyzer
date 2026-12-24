@@ -12,3 +12,5 @@ dist/
 .angular/
 .nx/
 dist/
+.DS_Store
+src-tauri/.DS_Store

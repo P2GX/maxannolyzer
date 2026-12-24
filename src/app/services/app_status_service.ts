@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, NgZone, OnDestroy, signal } from "@angular/core";
 import { NotificationService } from "./notification.service";
-import { defaultStatusDto, StatusDto } from "../models/settings-dto";
+import { defaultStatusDto, HpoProgress, StatusDto } from "../models/settings-dto";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { OrcidDialogComponent } from "../start/orcid-dialog.component";
@@ -19,6 +19,8 @@ export class AppStatusService implements OnDestroy {
 
     state = signal<StatusDto>(defaultStatusDto());
     hasUnsavedWork = signal(false);
+    /* null until both the HPO and the annotations are loaded */
+    hpoProgress = signal<HpoProgress | null>(null);
     hpoMessage = computed(() => {
       const { hpoLoaded, hpoVersion } = this.state();
       return hpoLoaded && hpoVersion ? `HPO: version ${hpoVersion}` : "Not initialized";
@@ -123,6 +125,7 @@ export class AppStatusService implements OnDestroy {
     async updateAnnotationStats(): Promise<void> {
       await invoke('update_descriptive_stats');
       this.hasUnsavedWork.set(await invoke<boolean>('has_unsaved_changes'));
+      this.hpoProgress.set(await invoke<HpoProgress | null>('get_hpo_progress'));
     }
 
     ngOnDestroy() {

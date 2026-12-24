@@ -42,6 +42,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
 
   unlisten: UnlistenFn | undefined;
   readonly hasUnsaved = this.appStatus.hasUnsavedWork;
+  readonly progress = this.appStatus.hpoProgress;
 
   hpoInputString = signal('');
   maxoInputString = signal('');
@@ -85,6 +86,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
 
 
   async ngOnInit() {
+     this.appStatus.updateAnnotationStats(); // the count may have changed on another page
      this.unlisteners.push(await listen('annotAdded', (event) => {
        this.notificationService.showSuccess(String(event.payload));
     }));

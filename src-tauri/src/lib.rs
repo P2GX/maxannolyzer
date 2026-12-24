@@ -4,6 +4,7 @@ pub mod dto;
 pub mod ontology;
 pub mod settings;
 
+use annotation::maxo_annotation_container::HpoProgress;
 use std::{ collections::HashMap, sync::{Arc, Mutex}};
 use annotation::maxolyzer::{Maxolyzer};
 
@@ -54,6 +55,7 @@ pub fn run() {
             replace_maxo_term,
             get_next_unannotated_hpo,
             get_skipped_terms,
+            get_hpo_progress,
             delete_annotation,
             get_analysis,
             get_status_dto,
@@ -427,6 +429,11 @@ fn replace_maxo_term(
     include_descendants: bool,
 ) -> Result<usize, String> {
     singleton.lock().unwrap().replace_maxo_term(&annotation, new_maxo, include_descendants)
+}
+
+#[tauri::command]
+fn get_hpo_progress(singleton: State<'_, Arc<Mutex<Maxolyzer>>>) -> Option<HpoProgress> {
+    singleton.lock().unwrap().get_hpo_progress()
 }
 
 #[tauri::command]

@@ -3,11 +3,24 @@ use std::{collections::{HashMap, HashSet}, path::PathBuf, sync::Arc};
 use ontolius::{TermId, common::hpo::PHENOTYPIC_ABNORMALITY, ontology::{TaxonomyWalk, MetadataAware, OntologyTerms, csr::FullCsrOntology}, term::MinimalTerm};
 use tauri_plugin_fs::FilePath;
 
-use super::{annotation_qc::AnnotationQc, maxo_annotation_container::MaxoAnnotationContainer, maxo_relation::MaxoRelation};
+use super::{annotation_qc::AnnotationQc, maxo_annotation_container::{HpoProgress, MaxoAnnotationContainer}, maxo_relation::MaxoRelation};
 use super::analysis::{self, Analysis};
 use super::ontology_update::{self, TermIndex, UpdateReport};
 use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_hpo_file, load_maxo_file}, settings::settings::Settings};
 
+
+/// Count the current terms of the ontology itself: its root (e.g. MAXO:0000001) and everything
+/// below it. This leaves out imported terms and relations such as "avoided food".
+pub(super) fn count_terms(ontology: &FullCsrOntology, prefix: &str) -> usize {
+    let Ok(root) = format!("{prefix}:0000001").parse::<TermId>() else {
+        return 0;
+    };
+    let below: HashSet<&TermId> = ontology
+        .iter_descendant_ids(&root)
+        .filter(|tid| tid.prefix() == *prefix)
+        .collect();
+    below.len() + 1
+}
 
 /// Main structure to contain information about annotating HPO terms to MAxO "diagnostic" terms
 #[derive(Default)]
@@ -167,7 +180,7 @@ impl Maxolyzer {
 
     pub fn hpo_n_terms(&self) -> usize {
         match &self.hpo {
-            Some(hpo) => hpo.len(),
+            Some(hpo) => count_terms(hpo, "HP"),
             None => 0
         }
     }
@@ -264,16 +277,12 @@ impl Maxolyzer {
     pub fn get_status_dto(&self) -> Result<StatusDto, String> {
         let settings = &self.settings;
         let mut hp_version: Option<String> = None;
-        let mut n_hp = 0;
         if let Some(hpo) = &self.hpo {
             hp_version = Some(hpo.version().to_string());
-            n_hp = hpo.len();
         };
         let mut maxo_version: Option<String> = None;
-        let mut n_maxo = 0;
         if let Some(maxo) = &self.maxo {
             maxo_version = Some(maxo.version().to_string());
-            n_maxo = maxo.len();
         };
         let mut n_annots = 0;
         if let Some(anncont) = &self.annotation_container {
@@ -283,11 +292,11 @@ impl Maxolyzer {
             hpo_loaded: self.hpo.is_some(),
             hpo_json_path: settings.get_hp_json_path().ok(),
             hpo_version: hp_version,
-            n_hpo_terms: n_hp,
+            n_hpo_terms: self.hpo_n_terms(),
             maxo_loaded: self.maxo.is_some(),
             maxo_json_path: settings.get_maxo_json_path().ok(),
             maxo_version: maxo_version,
-            n_maxo_terms: n_maxo,
+            n_maxo_terms: self.maxo_n_terms(),
             biocurator_orcid: settings.get_orcid().ok(),
             annots_loaded: self.annotation_container.is_some(),
             n_annots: n_annots,
@@ -392,6 +401,13 @@ impl Maxolyzer {
         Ok(n)
     }
 
+    /// How much of the HPO still needs an annotation; None until HPO and annotations are loaded
+    pub fn get_hpo_progress(&self) -> Option<HpoProgress> {
+        let hpo = self.hpo.as_ref()?;
+        let container = self.annotation_container.as_ref()?;
+        Some(container.hpo_progress(hpo))
+    }
+
     pub fn get_skipped_terms(&self) -> Vec<String> {
         self.annotation_container.as_ref()
             .map(|container| container.get_skipped_terms())
@@ -418,7 +434,7 @@ impl Maxolyzer {
 
     pub fn maxo_n_terms(&self) -> usize {
         match &self.maxo {
-            Some(maxo) => maxo.len(),
+            Some(maxo) => count_terms(maxo, "MAXO"),
             None => 0
         }
     }

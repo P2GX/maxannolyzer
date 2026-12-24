@@ -1,3 +1,4 @@
+use super::maxolyzer::count_terms;
 use std::{collections::HashSet, str::FromStr, sync::Arc};
 
 use ontolius::{ontology::{csr::FullCsrOntology, OntologyTerms}, term::MinimalTerm, TermId};
@@ -108,8 +109,8 @@ impl AnnotationQc {
     pub fn do_qc(&self, annotation_list: &Vec<MaxoAnnotation>) -> Vec<QcReportEntry> {
         let mut qc_results: Vec<QcReportEntry> = Vec::new();
         qc_results.push(QcReportEntry::from_count("Total diagnostic MAxO annotations", annotation_list.len()));
-        qc_results.push(QcReportEntry::from_count("Total HPO terms", self.hpo.len()));
-        qc_results.push(QcReportEntry::from_count("Total MAxO terms", self.maxo.len()));
+        qc_results.push(QcReportEntry::from_count("Total HPO terms", count_terms(&self.hpo, "HP")));
+        qc_results.push(QcReportEntry::from_count("Total MAxO terms", count_terms(&self.maxo, "MAXO")));
         qc_results.extend(self.check_hpo_terms(annotation_list));
         qc_results.extend(self.check_maxo_terms(annotation_list));
         qc_results.push(self.check_relations(annotation_list));

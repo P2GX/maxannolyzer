@@ -7,6 +7,12 @@ export interface QcReportEntry {
   isError: boolean; 
 }
 
+export interface HpoProgress {
+  remaining: number;
+  skipped: number;
+  total: number;
+}
+
 export interface StatusDto {
   hpoLoaded: boolean;
   hpoJsonPath: string | null;

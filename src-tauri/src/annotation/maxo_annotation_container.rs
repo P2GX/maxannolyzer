@@ -27,6 +27,16 @@ static EXPECTED_HEADER_FIELDS: Lazy<Vec<&'static str>> = Lazy::new(|| {
     ]
 });
 
+/// Counts over the descendants of Phenotypic abnormality
+#[derive(Debug, serde::Serialize)]
+pub struct HpoProgress {
+    /// without an annotation and not skipped: what "Next unannotated" still has to offer
+    pub remaining: usize,
+    /// skipped and still without an annotation
+    pub skipped: usize,
+    pub total: usize,
+}
+
 pub struct MaxoAnnotationContainer {
     annotation_set: HashSet<MaxoAnnotation>,
     hpo_id_annotated_set: HashSet<TermId>,
@@ -149,6 +159,22 @@ impl MaxoAnnotationContainer {
             .collect();
         skipped.sort();
         skipped
+    }
+
+    pub fn hpo_progress(&self, hpo: &FullCsrOntology) -> HpoProgress {
+        let terms: HashSet<&TermId> = hpo.iter_descendant_ids(&PHENOTYPIC_ABNORMALITY).collect();
+        let mut progress = HpoProgress { remaining: 0, skipped: 0, total: terms.len() };
+        for term_id in terms {
+            if self.hpo_id_annotated_set.contains(term_id) {
+                continue;
+            }
+            if self.omitted_map.contains_key(&term_id.to_string()) {
+                progress.skipped += 1;
+            } else {
+                progress.remaining += 1;
+            }
+        }
+        progress
     }
 
     pub fn get_next_unannotated_hpo(&self, hpo: Arc<FullCsrOntology>) -> Result<String, String> {
