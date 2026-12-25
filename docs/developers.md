@@ -1,6 +1,6 @@
 # Developers
 
-MaxAnnoLyzer is a [Tauri](https://v2.tauri.app/) app with a Rust backend (`src-tauri/`) and an
+MaxoDx Curator is a [Tauri](https://v2.tauri.app/) app with a Rust backend (`src-tauri/`) and an
 Angular front end (`src/`). Ontologies are read with
 [ontolius](https://docs.rs/ontolius/latest/ontolius/).
 
@@ -10,8 +10,8 @@ You need [Node.js](https://nodejs.org) 22 and [Rust](https://rustup.rs). On Linu
 the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
-git clone https://github.com/P2GX/maxannolyzer.git
-cd maxannolyzer
+git clone https://github.com/P2GX/maxodx-curator.git
+cd maxodx-curator
 npm ci
 npm run tauri dev
 ```
@@ -40,8 +40,8 @@ The files are in `src-tauri/target/release/bundle/`:
 
 | System | Installer |
 |---|---|
-| macOS | `dmg/maxannolyzer_<version>_<processor>.dmg` (the app itself is in `macos/`) |
-| Windows | `nsis/maxannolyzer_<version>_x64-setup.exe`, `msi/*.msi` |
+| macOS | `dmg/MaxoDxCurator_<version>_<processor>.dmg` (the app itself is in `macos/`) |
+| Windows | `nsis/MaxoDxCurator_<version>_x64-setup.exe`, `msi/*.msi` |
 | Linux | `deb/*.deb`, `rpm/*.rpm`, `appimage/*.AppImage` |
 
 On an Apple Silicon Mac, this builds for Intel Macs. The files are then in

@@ -1,6 +1,6 @@
-# MaxAnnoLyzer
+# MaxoDx Curator
 
-[![Documentation](https://img.shields.io/badge/docs-latest-blue.svg)](https://p2gx.github.io/maxannolyzer/)
+[![Documentation](https://img.shields.io/badge/docs-latest-blue.svg)](https://p2gx.github.io/maxodx-curator/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 A desktop app for curating **MAxO–HPO diagnostic annotations**: for each
@@ -22,14 +22,14 @@ The app is developed for the HPO curation team; you are welcome to use or adapt 
 
 ## Installation
 
-Download an installer from the [releases page](https://github.com/P2GX/maxannolyzer/releases).
+Download an installer from the [releases page](https://github.com/P2GX/maxodx-curator/releases).
 The installers are not signed for every platform, so read the
-[installation notes](https://p2gx.github.io/maxannolyzer/installation/) before the first start.
+[installation notes](https://p2gx.github.io/maxodx-curator/installation/) before the first start.
 
 ## Documentation
 
-- [User guide](https://p2gx.github.io/maxannolyzer/guide/)
-- [Building from source](https://p2gx.github.io/maxannolyzer/developers/)
+- [User guide](https://p2gx.github.io/maxodx-curator/guide/)
+- [Building from source](https://p2gx.github.io/maxodx-curator/developers/)
 
 ## License
 

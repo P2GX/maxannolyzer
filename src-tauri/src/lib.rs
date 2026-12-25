@@ -81,7 +81,7 @@ fn app_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     if let Some(MenuItemKind::Submenu(first)) = menu.items()?.first() {
         let n_items = first.items()?.len();
         first.remove_at(n_items - 1)?; // the built-in Quit item
-        first.append(&MenuItem::with_id(app, "quit", "Quit MaxAnnoLyzer", true, Some("Cmd+Q"))?)?;
+        first.append(&MenuItem::with_id(app, "quit", "Quit MaxoDx Curator", true, Some("Cmd+Q"))?)?;
     }
     Ok(menu)
 }

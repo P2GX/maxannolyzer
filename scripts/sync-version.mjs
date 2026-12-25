@@ -12,6 +12,6 @@ function replace(file, pattern) {
 }
 
 replace('src-tauri/Cargo.toml', /(\[package\][^[]*?\nversion = ")[^"]*(")/);
-replace('src-tauri/Cargo.lock', /(name = "maxannolyzer"\r?\nversion = ")[^"]*(")/);
+replace('src-tauri/Cargo.lock', /(name = "maxodx-curator"\r?\nversion = ")[^"]*(")/);
 replace('src-tauri/tauri.conf.json', /("version": ")[^"]*(")/);
 execFileSync('git', ['add', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock', 'src-tauri/tauri.conf.json']);

@@ -68,5 +68,5 @@ spreadsheet. Exported figures have no titles or notes, so describe them in your 
 
 ## Where the app keeps its settings
 
-The folder `.maxannolyzer` in your home directory holds `settings.toml` and the list of skipped
+The folder `.maxodx-curator` in your home directory holds `settings.toml` and the list of skipped
 terms, `omitted_hpo_terms.txt`.

@@ -11,6 +11,9 @@ use std::path::{Path, PathBuf};
 
 
 const OMIT_FILE: &str = "omitted_hpo_terms.txt";
+const CONFIG_DIR: &str = ".maxodx-curator";
+/// the folder used while the app was called maxannolyzer
+const OLD_CONFIG_DIR: &str = ".maxannolyzer";
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Settings {
@@ -63,7 +66,7 @@ impl Settings {
     fn get_config_path() -> Result<PathBuf, String> {
         match home_dir() {
             Some(mut home) => {
-                home.push(".maxannolyzer");
+                home.push(CONFIG_DIR);
                 Ok(home)
             }
             None => Err(format!("Could not determine home directory"))
@@ -97,6 +100,12 @@ impl Settings {
 
     fn ensure_config_directory() -> Result<(), String> {
         let config_dir = Self::get_config_path()?;
+        let old_dir = Self::home_directory()?.join(OLD_CONFIG_DIR);
+        if !config_dir.exists() && old_dir.exists() {
+            // keep the settings and the skipped terms
+            fs::rename(&old_dir, &config_dir)
+                .map_err(|e| format!("Failed to move {}: {e}", old_dir.display()))?;
+        }
         if !config_dir.exists() {
             fs::create_dir_all(&config_dir)
                 .map_err(|e| format!("Failed to create config directory: {e}"))?;

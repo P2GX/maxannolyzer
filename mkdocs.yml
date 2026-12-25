@@ -1,4 +1,4 @@
-site_name: MaxAnnoLyzer
+site_name: MaxoDx Curator
 
 theme:
   name: "material"
@@ -42,8 +42,8 @@ theme:
       example: octicons/beaker-16
       quote: octicons/quote-16
 
-repo_url: https://github.com/P2GX/maxannolyzer
-site_url: https://p2gx.github.io/maxannolyzer/
+repo_url: https://github.com/P2GX/maxodx-curator
+site_url: https://p2gx.github.io/maxodx-curator/
 
 markdown_extensions:
   - admonition

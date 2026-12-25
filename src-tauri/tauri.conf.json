@@ -1,18 +1,18 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "maxannolyzer",
+  "productName": "MaxoDxCurator",
   "version": "0.4.8",
-  "identifier": "com.maxannolyzer.app",
+  "identifier": "org.p2gx.maxodxcurator",
   "build": {
     "beforeDevCommand": "npm run start",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run build",
-    "frontendDist": "../dist/maxannolyzer/browser"
+    "frontendDist": "../dist/maxodx-curator/browser"
   },
   "app": {
     "windows": [
       {
-        "title": "MAxAnnalyzer",
+        "title": "MaxoDx Curator",
         "width": 1200,
         "height": 900,
         "devtools": true
