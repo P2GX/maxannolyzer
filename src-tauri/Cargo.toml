@@ -1,6 +1,6 @@
 [package]
 name = "maxannolyzer"
-version = "0.4.7"
+version = "0.4.8"
 description = "Curation of MAxO/HPO Diagnostic annotations"
 authors = ["Peter Robinson"]
 edition = "2021"

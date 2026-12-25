@@ -60,6 +60,7 @@ export class AnnotComponent implements OnInit, OnDestroy {
   constructor() {
      effect(() => {
       const hpo_selection = this.selectedHpoTerm();
+      this.selectedRelation.set(this.default_relation); // every new term starts as Observable
       this.replacing.set(null); // belongs to the previous phenotype
       this.requesting?.set(false);
       if (!hpo_selection) {
@@ -231,8 +232,8 @@ export class AnnotComponent implements OnInit, OnDestroy {
 
   async getNextUnannotated() {
     try {
-      console.log("Getting next unannotated HPO");
       this.hpoInputString.set('');
+
       const next_hpo = await this.configService.getNextUnannotatedHpo();
       this.hpoInputString.set(next_hpo.toString());
       this.selectedHpoTerm.set(this.hpoInputString());
