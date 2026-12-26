@@ -1,0 +1,21 @@
+@if (context(); as info) {
+  <p class="definition">{{ info.definition ?? 'MAxO has no definition for this term.' }}</p>
+  @if (info.synonyms.length > 0) {
+    <p class="helper-text">Synonyms: {{ info.synonyms.join('; ') }}</p>
+  }
+
+  @for (group of [{ name: 'Parents', terms: info.parents }, { name: 'Subterms', terms: info.children }]; track group.name) {
+    <div class="group">
+      <span class="group-name">{{ group.name }}</span>
+      @for (term of group.terms; track term.id) {
+        <button class="chip" (click)="chosen.emit(term)"
+                [title]="term.id + ': ' + term.direct + ' HPO terms directly, ' + term.withSubterms + ' with subterms'">
+          {{ term.label }} <span class="text-muted">{{ term.direct }} / {{ term.withSubterms }}</span>
+        </button>
+      } @empty {
+        <span class="text-muted">none</span>
+      }
+    </div>
+  }
+  <p class="helper-text">Numbers are HPO terms annotated directly / with subterms.</p>
+}

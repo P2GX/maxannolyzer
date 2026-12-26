@@ -15,6 +15,7 @@
       <span class="term-name">{{ selectedMaxoTerm() }}</span>
       <button (click)="resetMaxo()" class="btn-reset">Change</button>
     </div>
+    <app-term-context [maxoTerm]="selectedMaxoTerm()" [refresh]="maxoAnnotations()" (chosen)="selectMaxo($event)" />
   } @else {
     <app-maxoautocomplete [(value)]="maxoInputString" (selected)="onSelectedMaxo($event)"></app-maxoautocomplete>
   }

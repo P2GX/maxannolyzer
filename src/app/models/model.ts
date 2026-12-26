@@ -15,3 +15,11 @@ export interface MaxoCoverage {
   direct: number;
   withSubterms: number;
 }
+
+/** Definition of a diagnostic term and the terms directly above and below it */
+export interface MaxoContext {
+  definition: string | null;
+  synonyms: string[];
+  parents: MaxoCoverage[];
+  children: MaxoCoverage[];
+}

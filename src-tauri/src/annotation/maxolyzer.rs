@@ -5,7 +5,7 @@ use tauri_plugin_fs::FilePath;
 
 use super::{annotation_qc::AnnotationQc, maxo_annotation_container::{HpoProgress, MaxoAnnotationContainer}, maxo_relation::MaxoRelation};
 use super::analysis::{self, Analysis};
-use super::coverage::{self, MaxoCoverage};
+use super::coverage::{self, MaxoContext, MaxoCoverage};
 use super::ontology_update::{self, TermIndex, UpdateReport};
 use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_hpo_file, load_maxo_file}, settings::settings::Settings};
 
@@ -439,6 +439,14 @@ impl Maxolyzer {
         let maxo = self.maxo.as_ref().ok_or("Load MAxO first")?;
         let container = self.annotation_container.as_ref().ok_or("Load the annotations first")?;
         Ok(coverage::coverage(&container.get_sorted_annotations(), maxo))
+    }
+
+    pub fn maxo_context(&self, maxo_id: &str) -> Result<MaxoContext, String> {
+        let maxo = self.maxo.as_ref().ok_or("Load MAxO first")?;
+        let container = self.annotation_container.as_ref().ok_or("Load the annotations first")?;
+        let tid: TermId = maxo_id.parse().map_err(|_| format!("Could not parse {maxo_id}"))?;
+        coverage::context(&container.get_sorted_annotations(), maxo, &tid)
+            .ok_or_else(|| format!("{maxo_id} is not in the loaded MAxO"))
     }
 
     pub fn save_annotations(&mut self) -> Result<usize, String> {

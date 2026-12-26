@@ -1,0 +1,27 @@
+.definition { margin: 0.75rem 0 0.5rem; }
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.group-name {
+  min-width: 4.5rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.chip {
+  padding: 0.2rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:hover { background: var(--surface-subtle); border-color: var(--text-muted); }
+}

@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use ontolius::ontology::{csr::FullCsrOntology, OntologyTerms, TaxonomyWalk};
-use ontolius::term::MinimalTerm;
+use ontolius::term::{MinimalTerm, Synonymous, Term};
 use ontolius::TermId;
 use serde::Serialize;
 
@@ -53,4 +53,35 @@ pub fn coverage(annotations: &[MaxoAnnotation], maxo: &FullCsrOntology) -> Vec<M
         });
     }
     rows
+}
+
+/// What a diagnostic term means and which terms are directly above and below it
+#[derive(Serialize)]
+pub struct MaxoContext {
+    pub definition: Option<String>,
+    pub synonyms: Vec<String>,
+    pub parents: Vec<MaxoCoverage>,
+    pub children: Vec<MaxoCoverage>,
+}
+
+pub fn context(annotations: &[MaxoAnnotation], maxo: &FullCsrOntology, tid: &TermId) -> Option<MaxoContext> {
+    let term = maxo.term_by_id(tid)?;
+    let mut rows: HashMap<String, MaxoCoverage> = coverage(annotations, maxo)
+        .into_iter()
+        .map(|row| (row.id.clone(), row))
+        .collect();
+    // only current diagnostic terms have a row, so other parents and children drop out
+    let mut pick = |ids: Vec<&TermId>| {
+        let mut picked: Vec<MaxoCoverage> = ids.iter().filter_map(|id| rows.remove(&id.to_string())).collect();
+        picked.sort_by(|a, b| a.label.cmp(&b.label));
+        picked
+    };
+    let parents = pick(maxo.iter_parent_ids(tid).collect());
+    let children = pick(maxo.iter_child_ids(tid).collect());
+    Some(MaxoContext {
+        definition: term.definition().map(|d| d.val.clone()),
+        synonyms: term.synonyms().iter().map(|s| s.name.clone()).collect(),
+        parents,
+        children,
+    })
 }

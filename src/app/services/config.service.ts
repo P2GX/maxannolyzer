@@ -1,6 +1,6 @@
 import {  inject, Injectable, signal } from '@angular/core';
 import { invoke } from "@tauri-apps/api/core";
-import { MaxoAnnotation, MaxoCoverage } from '../models/model';
+import { MaxoAnnotation, MaxoCoverage, MaxoContext } from '../models/model';
 import { AppSettings, QcReportEntry } from '../models/settings-dto';
 import { TableRow } from '../files/files.component';
 import { NotificationService } from './notification.service';
@@ -79,6 +79,10 @@ export class ConfigService {
 
   async replaceMaxoTerm(annotation: MaxoAnnotation, newMaxo: string, includeDescendants: boolean): Promise<number> {
     return await invoke<number>("replace_maxo_term", { annotation, newMaxo, includeDescendants });
+  }
+
+  async getMaxoContext(maxoId: string): Promise<MaxoContext> {
+    return await invoke<MaxoContext>("get_maxo_context", { maxoId });
   }
 
   async getAllSettings(): Promise<AppSettings> {
