@@ -53,6 +53,7 @@ pub fn run() {
             get_hpo_parent,
             get_maxo_autocomplete_terms,
             get_maxo_descendants,
+            get_maxo_parents,
             replace_maxo_term,
             get_next_unannotated_hpo,
             get_skipped_terms,
@@ -426,6 +427,11 @@ fn get_maxo_descendants(
     maxo_id: String,
 ) -> Result<Vec<String>, String> {
     singleton.lock().unwrap().get_maxo_descendants(&maxo_id)
+}
+
+#[tauri::command]
+fn get_maxo_parents(singleton: State<'_, Arc<Mutex<Maxolyzer>>>, maxo_id: String) -> Result<Vec<String>, String> {
+    singleton.lock().unwrap().get_maxo_parents(&maxo_id)
 }
 
 #[tauri::command]

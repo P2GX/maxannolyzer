@@ -73,6 +73,14 @@ export class ConfigService {
     return await invoke<MaxoCoverage[]>("get_maxo_coverage");
   }
 
+  async getMaxoParents(maxoId: string): Promise<string[]> {
+    return await invoke<string[]>("get_maxo_parents", { maxoId });
+  }
+
+  async replaceMaxoTerm(annotation: MaxoAnnotation, newMaxo: string, includeDescendants: boolean): Promise<number> {
+    return await invoke<number>("replace_maxo_term", { annotation, newMaxo, includeDescendants });
+  }
+
   async getAllSettings(): Promise<AppSettings> {
     return await invoke<AppSettings>('get_all_settings');
   }

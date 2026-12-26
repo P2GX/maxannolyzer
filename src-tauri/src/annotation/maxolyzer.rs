@@ -365,6 +365,20 @@ impl Maxolyzer {
         Ok(())
     }
 
+    /// The diagnostic terms directly above this one, as "id - label"
+    pub fn get_maxo_parents(&self, maxo_id: &str) -> Result<Vec<String>, String> {
+        let maxo = self.maxo.as_ref().ok_or("Load MAxO first")?;
+        let tid: TermId = maxo_id.parse().map_err(|_| format!("Could not parse {maxo_id}"))?;
+        let diagnostic_procedure: TermId = "MAXO:0000003".parse().map_err(|_| "Bad root id")?;
+        let diagnostic: HashSet<&TermId> = maxo.iter_descendant_ids(&diagnostic_procedure).collect();
+        let mut terms: Vec<(String, String)> = maxo.iter_parent_ids(&tid)
+            .filter(|t| diagnostic.contains(*t))
+            .filter_map(|t| maxo.term_by_id(t).map(|term| (term.name().to_string(), t.to_string())))
+            .collect();
+        terms.sort();
+        Ok(terms.into_iter().map(|(label, id)| format!("{id} - {label}")).collect())
+    }
+
     /// The more specific MAxO terms below this one, as "id - label"
     pub fn get_maxo_descendants(&self, maxo_id: &str) -> Result<Vec<String>, String> {
         let maxo = self.maxo.as_ref().ok_or("Load MAxO first")?;

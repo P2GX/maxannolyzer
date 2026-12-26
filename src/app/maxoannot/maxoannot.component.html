@@ -92,6 +92,10 @@
   </div>
 </section>
 
+@if (selectedMaxoTerm()) {
+  <app-move-from-parent [maxoTerm]="selectedMaxoTerm()" (moved)="onMoved()" />
+}
+
 <section class="search-section">
   <h2 class="card-title">
     3. Annotated phenotypes

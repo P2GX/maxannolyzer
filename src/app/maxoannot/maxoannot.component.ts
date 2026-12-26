@@ -11,13 +11,14 @@ import { ConfigService } from '../services/config.service';
 import { NotificationService } from '../services/notification.service';
 import { MaxoAnnotation, MaxoCoverage } from '../models/model';
 import { AppStatusService } from '../services/app_status_service';
+import { MoveFromParentComponent } from './move-from-parent.component';
 
 type CoverageColumn = 'label' | 'direct' | 'withSubterms';
 
 @Component({
   selector: 'app-maxo-annot',
   standalone: true,
-  imports: [HpoAutocompleteComponent, MaxoAutocompleteComponent, CommonModule, FormsModule, MatIconModule],
+  imports: [HpoAutocompleteComponent, MaxoAutocompleteComponent, MoveFromParentComponent, CommonModule, FormsModule, MatIconModule],
   templateUrl: './maxoannot.component.html',
   styleUrl: './maxoannot.component.scss' // You can likely reuse annot.component.scss
 })
@@ -143,6 +144,13 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
     this.maxoInputString.set(term);
     this.selectedMaxoTerm.set(term);
     this.showCoverage.set(false);
+  }
+
+  /** Annotations were moved from a parent term to the selected one */
+  async onMoved() {
+    const mid = this.selectedMaxoTerm().split("-")[0].trim();
+    await this.fetchAnnotationsForMaxo(mid);
+    if (this.showCoverage()) await this.loadCoverage();
   }
 
   // --- Selection Handlers ---

@@ -1,0 +1,60 @@
+<section class="search-section">
+  <div class="card-header">
+    <h2 class="card-title">Move from parent term ({{ total() }} annotations)</h2>
+    <button class="btn" (click)="show.set(!show())" [disabled]="parents().length === 0" [attr.aria-expanded]="show()">
+      {{ show() ? 'Hide' : 'Show' }}
+    </button>
+  </div>
+  @if (parents().length === 0) {
+    <p class="helper-text">This term has no parent below "diagnostic procedure".</p>
+  }
+  @if (show() && parents().length > 0) {
+    <input class="filter" type="search" placeholder="Filter phenotypes by label or ID" aria-label="Filter phenotypes"
+           [value]="filter()" (input)="filter.set($any($event.target).value)" />
+    <p class="helper-text">Moving keeps the phenotype and the relation, and records you as the creator.</p>
+
+    @for (parent of visible(); track parent.term) {
+      <h3 class="parent-name">{{ parent.term }}</h3>
+      <div class="table-container scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="box">
+                <input type="checkbox" aria-label="Select all shown" [checked]="allChecked(parent.annotations)"
+                       (change)="setChecked(parent.annotations, $any($event.target).checked)" />
+              </th>
+              <th>HPO term</th><th>Relation</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (annot of parent.annotations; track $index) {
+              <tr>
+                <td class="box">
+                  <input type="checkbox" [attr.aria-label]="'Select ' + annot.hpoLabel" [checked]="isChecked(annot)"
+                         (change)="setChecked([annot], $any($event.target).checked)" />
+                </td>
+                <td>{{ annot.hpoLabel }} <span class="mono text-muted">{{ annot.hpoId }}</span></td>
+                <td>
+                  <span [class]="'badge badge-' + annot.relation">
+                    {{ annot.relation === 'observable' ? 'Observable' : 'Prenatal' }}
+                  </span>
+                </td>
+                <td class="action">
+                  <button class="btn" (click)="move([annot])" [disabled]="busy()">Move here</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="empty-state">No annotations to show.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <div class="button-row footer">
+      <button class="btn btn-primary" (click)="moveSelected()" [disabled]="busy() || selected().length === 0">
+        Move selected ({{ selected().length }})
+      </button>
+    </div>
+  }
+</section>

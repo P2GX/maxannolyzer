@@ -1,0 +1,26 @@
+.filter {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.parent-name {
+  margin: 0.75rem 0 0;
+  font-size: var(--font-standard);
+  font-weight: 500;
+}
+
+.scroll {
+  max-height: 20rem;
+  overflow: auto;
+
+  th { position: sticky; top: 0; }
+  .box { width: 2rem; }
+  .action { text-align: right; }
+}
+
+.footer { margin-top: 0.75rem; }
