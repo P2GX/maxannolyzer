@@ -22,6 +22,7 @@ use crate::dto::qc_entry::QcReportEntry;
 use crate::annotation::analysis::Analysis;
 use crate::annotation::coverage::{MaxoContext, MaxoCoverage};
 use crate::annotation::ontology_update::UpdateReport;
+use crate::annotation::review::{QueueKind, ReviewQueue};
 
 
 
@@ -60,6 +61,7 @@ pub fn run() {
             get_hpo_progress,
             delete_annotation,
             get_analysis,
+            get_review_queue,
             get_maxo_coverage,
             get_maxo_context,
             get_status_dto,
@@ -413,6 +415,11 @@ fn get_maxo_coverage(singleton: State<'_, Arc<Mutex<Maxolyzer>>>) -> Result<Vec<
 #[tauri::command]
 fn get_maxo_context(singleton: State<'_, Arc<Mutex<Maxolyzer>>>, maxo_id: String) -> Result<MaxoContext, String> {
     singleton.lock().unwrap().maxo_context(&maxo_id)
+}
+
+#[tauri::command]
+fn get_review_queue(singleton: State<'_, Arc<Mutex<Maxolyzer>>>, kind: QueueKind) -> Result<ReviewQueue, String> {
+    singleton.lock().unwrap().review_queue(kind)
 }
 
 /// Write an exported chart to the file chosen in the save dialog

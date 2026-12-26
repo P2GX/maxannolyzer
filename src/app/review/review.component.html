@@ -1,0 +1,85 @@
+<header class="page-bar">
+  <h1 class="main-title">Review</h1>
+  <div class="page-bar-actions">
+    @if (hasUnsaved()) {
+      <span class="unsaved">Unsaved changes</span>
+    }
+    <button (click)="save()" class="btn" [class.btn-primary]="hasUnsaved()">Save</button>
+  </div>
+</header>
+
+<section class="search-section">
+  <div class="option-group">
+    @for (q of queues(); track q.kind) {
+      <label class="radio-label">
+        <input type="radio" name="queue" [checked]="kind() === q.kind" (change)="chooseQueue(q.kind)" />
+        <span>{{ q.label }} @if (q.count !== undefined) { ({{ q.count }}) }</span>
+      </label>
+    }
+  </div>
+  <input class="filter" type="search" placeholder="Filter by HPO or MAxO label" aria-label="Filter the list"
+         [value]="filter()" (input)="setFilter($any($event.target).value)" />
+</section>
+
+@for (item of shown(); track item.hpoId) {
+  <section class="search-section">
+    <div class="card-header">
+      <div><span class="term-name">{{ item.hpoLabel }}</span> <span class="mono text-muted">{{ item.hpoId }}</span></div>
+      <button class="btn" (click)="edit(item)" [attr.aria-expanded]="editing() === item.hpoId">
+        {{ editing() === item.hpoId ? 'Close' : 'Fix' }}
+      </button>
+    </div>
+    <p class="helper-text">{{ item.definition ?? 'HPO has no definition for this term.' }}</p>
+
+    @for (annot of item.flagged; track $index) {
+      <div class="annotation">
+        <span>{{ annot.maxoLabel }} <span class="mono text-muted">{{ annot.maxoId }}</span></span>
+        <span [class]="'badge badge-' + annot.relation">{{ annot.relation === 'observable' ? 'Observable' : 'Prenatal' }}</span>
+        @if (editing() === item.hpoId) {
+          <button class="btn" (click)="replace(annot)" [disabled]="busy() || !newMaxo()">Replace with new term</button>
+        }
+        <button class="btn-icon delete" (click)="remove(annot)" [disabled]="busy()" aria-label="Delete">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+    }
+    @for (annot of item.others; track $index) {
+      <div class="annotation text-muted">
+        <span>Also: {{ annot.maxoLabel }}</span>
+        <span [class]="'badge badge-' + annot.relation">{{ annot.relation === 'observable' ? 'Observable' : 'Prenatal' }}</span>
+      </div>
+    }
+
+    @if (editing() === item.hpoId) {
+      <app-maxoautocomplete [(value)]="maxoInput" (selected)="newMaxo.set($event)"></app-maxoautocomplete>
+      <div class="controls-row">
+        <span class="helper-text">New term: {{ newMaxo() || 'none' }}</span>
+        <div class="option-group">
+          <label class="radio-label">
+            <input type="radio" name="reviewRelation" [checked]="relation() === 'is_observable_through'"
+                   (change)="relation.set('is_observable_through')" />
+            <span>Observable</span>
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="reviewRelation" [checked]="relation() === 'is_prenatally_observable_through'"
+                   (change)="relation.set('is_prenatally_observable_through')" />
+            <span>Prenatal</span>
+          </label>
+          <button class="btn btn-primary" (click)="add(item)" [disabled]="busy() || !newMaxo()">Add annotation</button>
+        </div>
+      </div>
+    }
+  </section>
+} @empty {
+  <section class="search-section">
+    <p class="helper-text">{{ loading() ? 'Loading...' : 'Nothing to review here.' }}</p>
+  </section>
+}
+
+@if (nPages() > 1) {
+  <div class="button-row pager">
+    <button class="btn" (click)="page.set(currentPage() - 1)" [disabled]="currentPage() === 0">Previous</button>
+    <span>Page {{ currentPage() + 1 }} of {{ nPages() }} ({{ matching().length }} terms)</span>
+    <button class="btn" (click)="page.set(currentPage() + 1)" [disabled]="currentPage() + 1 >= nPages()">Next</button>
+  </div>
+}

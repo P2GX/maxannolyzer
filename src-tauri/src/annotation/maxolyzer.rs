@@ -7,6 +7,7 @@ use super::{annotation_qc::AnnotationQc, maxo_annotation_container::{HpoProgress
 use super::analysis::{self, Analysis};
 use super::coverage::{self, MaxoContext, MaxoCoverage};
 use super::ontology_update::{self, TermIndex, UpdateReport};
+use super::review::{self, QueueKind, ReviewQueue};
 use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_hpo_file, load_maxo_file}, settings::settings::Settings};
 
 
@@ -447,6 +448,13 @@ impl Maxolyzer {
         let tid: TermId = maxo_id.parse().map_err(|_| format!("Could not parse {maxo_id}"))?;
         coverage::context(&container.get_sorted_annotations(), maxo, &tid)
             .ok_or_else(|| format!("{maxo_id} is not in the loaded MAxO"))
+    }
+
+    pub fn review_queue(&self, kind: QueueKind) -> Result<ReviewQueue, String> {
+        let hpo = self.hpo.as_ref().ok_or("Load the HPO first")?;
+        let maxo = self.maxo.as_ref().ok_or("Load MAxO first")?;
+        let container = self.annotation_container.as_ref().ok_or("Load the annotations first")?;
+        Ok(review::review_queue(&container.get_sorted_annotations(), hpo, maxo, kind))
     }
 
     pub fn save_annotations(&mut self) -> Result<usize, String> {

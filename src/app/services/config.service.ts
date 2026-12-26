@@ -1,6 +1,6 @@
 import {  inject, Injectable, signal } from '@angular/core';
 import { invoke } from "@tauri-apps/api/core";
-import { MaxoAnnotation, MaxoCoverage, MaxoContext } from '../models/model';
+import { MaxoAnnotation, MaxoCoverage, MaxoContext, QueueKind, ReviewQueue } from '../models/model';
 import { AppSettings, QcReportEntry } from '../models/settings-dto';
 import { TableRow } from '../files/files.component';
 import { NotificationService } from './notification.service';
@@ -83,6 +83,10 @@ export class ConfigService {
 
   async getMaxoContext(maxoId: string): Promise<MaxoContext> {
     return await invoke<MaxoContext>("get_maxo_context", { maxoId });
+  }
+
+  async getReviewQueue(kind: QueueKind): Promise<ReviewQueue> {
+    return await invoke<ReviewQueue>("get_review_queue", { kind });
   }
 
   async getAllSettings(): Promise<AppSettings> {

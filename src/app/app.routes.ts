@@ -6,6 +6,7 @@ import { FilesComponent } from './files/files.component';
 import { AnnotComponent } from './hpoannot/annot.component';
 import { StatusComponent } from './status/status.component';
 import { MaxoAnnotComponent } from './maxoannot/maxoannot.component';
+import { ReviewComponent } from './review/review.component';
 
 
 export const routes: Routes = [
@@ -17,6 +18,7 @@ export const routes: Routes = [
       { path: 'files', component: FilesComponent },
       { path: 'annot', component: AnnotComponent },
       { path: 'maxoannot', component: MaxoAnnotComponent },
+      { path: 'review', component: ReviewComponent },
       { path: 'status', component: StatusComponent },
       { path: 'analysis', component: AnalysisComponent },
       {

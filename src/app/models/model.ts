@@ -23,3 +23,21 @@ export interface MaxoContext {
   parents: MaxoCoverage[];
   children: MaxoCoverage[];
 }
+
+export type QueueKind = 'medicalAction' | 'notDiagnostic' | 'specialistOnly';
+
+/** An HPO term whose annotations should be looked at again */
+export interface ReviewItem {
+  hpoId: string;
+  hpoLabel: string;
+  definition: string | null;
+  flagged: MaxoAnnotation[];
+  others: MaxoAnnotation[];
+}
+
+export interface ReviewQueue {
+  nMedicalAction: number;
+  nNotDiagnostic: number;
+  nSpecialistOnly: number;
+  items: ReviewItem[];
+}

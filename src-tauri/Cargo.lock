@@ -2071,7 +2071,7 @@ dependencies = [
 
 [[package]]
 name = "maxodx-curator"
-version = "0.4.8"
+version = "0.4.9"
 dependencies = [
  "dirs",
  "once_cell",

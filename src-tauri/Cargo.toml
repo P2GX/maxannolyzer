@@ -1,6 +1,6 @@
 [package]
 name = "maxodx-curator"
-version = "0.4.8"
+version = "0.4.9"
 description = "Curation of MAxO/HPO Diagnostic annotations"
 authors = ["Peter Robinson"]
 edition = "2021"
