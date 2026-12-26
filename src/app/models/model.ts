@@ -8,3 +8,10 @@ export interface MaxoAnnotation {
   maxoLabel: string;
   creatorId: string;
 }
+/** How many HPO terms are annotated to a diagnostic MAxO term */
+export interface MaxoCoverage {
+  id: string;
+  label: string;
+  direct: number;
+  withSubterms: number;
+}

@@ -20,6 +20,7 @@ use tauri::AppHandle;
 use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::status::StatusDto};
 use crate::dto::qc_entry::QcReportEntry;
 use crate::annotation::analysis::Analysis;
+use crate::annotation::coverage::MaxoCoverage;
 use crate::annotation::ontology_update::UpdateReport;
 
 
@@ -58,6 +59,7 @@ pub fn run() {
             get_hpo_progress,
             delete_annotation,
             get_analysis,
+            get_maxo_coverage,
             get_status_dto,
             save_figure,
             has_unsaved_changes,
@@ -399,6 +401,11 @@ fn omit_hpo<R: Runtime>(
 #[tauri::command]
 fn get_analysis(singleton: State<'_, Arc<Mutex<Maxolyzer>>>) -> Result<Analysis, String> {
     singleton.lock().unwrap().analyze_annotations()
+}
+
+#[tauri::command]
+fn get_maxo_coverage(singleton: State<'_, Arc<Mutex<Maxolyzer>>>) -> Result<Vec<MaxoCoverage>, String> {
+    singleton.lock().unwrap().maxo_coverage()
 }
 
 /// Write an exported chart to the file chosen in the save dialog

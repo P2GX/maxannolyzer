@@ -20,6 +20,56 @@
   }
 </section>
 
+<section class="search-section">
+  <div class="card-header">
+    <h2 class="card-title">
+      Coverage of diagnostic terms
+      @if (showCoverage() && coverage().length > 0) {
+        ({{ coverage().length }} terms, {{ nUnused() }} without annotations)
+      }
+    </h2>
+    <button class="btn" (click)="toggleCoverage()" [attr.aria-expanded]="showCoverage()">
+      {{ showCoverage() ? 'Hide' : 'Show' }}
+    </button>
+  </div>
+  @if (showCoverage()) {
+    <input class="coverage-filter" type="search" placeholder="Filter by label or ID" aria-label="Filter terms"
+           [value]="coverageFilter()" (input)="coverageFilter.set($any($event.target).value)" />
+    <p class="helper-text">Number of different HPO terms. Click a term to select it.</p>
+    <div class="table-container coverage-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th [attr.aria-sort]="ariaSort('label')">
+              <button class="sort" (click)="sortBy('label')">MAxO term {{ sortMark('label') }}</button>
+            </th>
+            <th class="count" [attr.aria-sort]="ariaSort('direct')">
+              <button class="sort" (click)="sortBy('direct')">Direct {{ sortMark('direct') }}</button>
+            </th>
+            <th class="count" [attr.aria-sort]="ariaSort('withSubterms')">
+              <button class="sort" (click)="sortBy('withSubterms')">With subterms {{ sortMark('withSubterms') }}</button>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of coverageRows(); track row.id) {
+            <tr class="clickable" (click)="chooseFromCoverage(row)">
+              <td>
+                <button class="term-link">{{ row.label }}</button>
+                <span class="mono text-muted">{{ row.id }}</span>
+              </td>
+              <td class="count">{{ row.direct }}</td>
+              <td class="count">{{ row.withSubterms }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3" class="empty-state">No matching terms.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
 <section class="actions-container">
   <h2 class="card-title">2. Add a phenotype</h2>
   <app-hpoautocomplete [(value)]="hpoInputString" (selected)="onSelectedHpo($event)"></app-hpoautocomplete>

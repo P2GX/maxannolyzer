@@ -1,5 +1,5 @@
 import { ask } from "@tauri-apps/plugin-dialog";
-import { Component, OnInit, OnDestroy, signal, inject, effect } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal, computed, inject, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from "@angular/material/icon";
@@ -9,8 +9,10 @@ import { HpoAutocompleteComponent } from '../hpoautocomplete/hpoautocomplete.com
 import { MaxoAutocompleteComponent } from "../maxoautocomplete/maxoautocomplete.component";
 import { ConfigService } from '../services/config.service';
 import { NotificationService } from '../services/notification.service';
-import { MaxoAnnotation } from '../models/model';
+import { MaxoAnnotation, MaxoCoverage } from '../models/model';
 import { AppStatusService } from '../services/app_status_service';
+
+type CoverageColumn = 'label' | 'direct' | 'withSubterms';
 
 @Component({
   selector: 'app-maxo-annot',
@@ -40,6 +42,26 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
   readonly default_relation: string = "is_observable_through";
   selectedRelation = signal(this.default_relation);
   includeDescendants = signal(false);
+
+  // Coverage table: which diagnostic terms have few annotations
+  showCoverage = signal(false);
+  coverage = signal<MaxoCoverage[]>([]);
+  coverageFilter = signal('');
+  sortColumn = signal<CoverageColumn>('withSubterms');
+  sortAscending = signal(true);
+  coverageRows = computed(() => {
+    const query = this.coverageFilter().trim().toLowerCase();
+    const column = this.sortColumn();
+    const sign = this.sortAscending() ? 1 : -1;
+    return this.coverage()
+      .filter(row => !query || row.label.toLowerCase().includes(query) || row.id.toLowerCase().includes(query))
+      .sort((a, b) => {
+        const byColumn = column === 'label' ? a.label.localeCompare(b.label) : a[column] - b[column];
+        // ties: fewest direct annotations first, then alphabetically
+        return sign * byColumn || a.direct - b.direct || a.label.localeCompare(b.label);
+      });
+  });
+  nUnused = computed(() => this.coverage().filter(row => row.withSubterms === 0).length);
 
   relationOptions = [
     { label: 'Observable', value: 'is_observable_through' },
@@ -81,6 +103,48 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
     }
   }
 
+  // --- Coverage table ---
+  async toggleCoverage() {
+    this.showCoverage.update(shown => !shown);
+    if (this.showCoverage()) await this.loadCoverage();
+  }
+
+  async loadCoverage() {
+    try {
+      this.coverage.set(await this.configService.getMaxoCoverage());
+    } catch (error) {
+      this.coverage.set([]);
+      this.showCoverage.set(false);
+      this.notificationService.showError(`Could not count annotations: ${error}`);
+    }
+  }
+
+  sortBy(column: CoverageColumn) {
+    if (this.sortColumn() === column) {
+      this.sortAscending.update(ascending => !ascending);
+    } else {
+      this.sortColumn.set(column);
+      this.sortAscending.set(true);
+    }
+  }
+
+  sortMark(column: CoverageColumn): string {
+    if (this.sortColumn() !== column) return '';
+    return this.sortAscending() ? '\u25B2' : '\u25BC';
+  }
+
+  ariaSort(column: CoverageColumn): string | null {
+    if (this.sortColumn() !== column) return null;
+    return this.sortAscending() ? 'ascending' : 'descending';
+  }
+
+  chooseFromCoverage(row: MaxoCoverage) {
+    const term = `${row.id} - ${row.label}`;
+    this.maxoInputString.set(term);
+    this.selectedMaxoTerm.set(term);
+    this.showCoverage.set(false);
+  }
+
   // --- Selection Handlers ---
   onSelectedMaxo($event: string) {
     this.selectedMaxoTerm.set($event);
@@ -116,6 +180,7 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
       // Refresh the table
       const cleanMid = maxo.split("-")[0].trim();
       this.fetchAnnotationsForMaxo(cleanMid);
+      if (this.showCoverage()) await this.loadCoverage();
       this.notificationService.showSuccess("Linked HPO to MAxO term");
       await this.appStatus.updateAnnotationStats();
     } catch (error) {
@@ -142,6 +207,7 @@ export class MaxoAnnotComponent implements OnInit, OnDestroy {
     try {
       await this.configService.deleteAnnotation(annot);
       await this.fetchAnnotationsForMaxo(annot.maxoId);
+      if (this.showCoverage()) await this.loadCoverage();
       await this.appStatus.updateAnnotationStats();
       this.notificationService.showSuccess("Annotation deleted. Press Save to keep the change.");
     } catch (error) {

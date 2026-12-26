@@ -5,6 +5,7 @@ use tauri_plugin_fs::FilePath;
 
 use super::{annotation_qc::AnnotationQc, maxo_annotation_container::{HpoProgress, MaxoAnnotationContainer}, maxo_relation::MaxoRelation};
 use super::analysis::{self, Analysis};
+use super::coverage::{self, MaxoCoverage};
 use super::ontology_update::{self, TermIndex, UpdateReport};
 use crate::{annotation::maxo_annotation::MaxoAnnotation, dto::{qc_entry::QcReportEntry, status::StatusDto, term_dto::TermDto}, ontology::ontology_loader::{load_hpo_file, load_maxo_file}, settings::settings::Settings};
 
@@ -418,6 +419,12 @@ impl Maxolyzer {
         let hpo = self.hpo.as_ref().ok_or("Load the HPO first")?;
         let container = self.annotation_container.as_ref().ok_or("Load the annotations first")?;
         Ok(analysis::analyze(&container.get_sorted_annotations(), hpo))
+    }
+
+    pub fn maxo_coverage(&self) -> Result<Vec<MaxoCoverage>, String> {
+        let maxo = self.maxo.as_ref().ok_or("Load MAxO first")?;
+        let container = self.annotation_container.as_ref().ok_or("Load the annotations first")?;
+        Ok(coverage::coverage(&container.get_sorted_annotations(), maxo))
     }
 
     pub fn save_annotations(&mut self) -> Result<usize, String> {

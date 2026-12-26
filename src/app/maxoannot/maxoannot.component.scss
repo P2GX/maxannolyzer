@@ -1,0 +1,32 @@
+
+.coverage-filter {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.coverage-scroll {
+  max-height: 24rem;
+  overflow: auto;
+
+  th { position: sticky; top: 0; }
+  .count { width: 8rem; text-align: right; }
+  .clickable { cursor: pointer; }
+}
+
+.sort,
+.term-link {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.term-link { margin-right: 0.5rem; }
